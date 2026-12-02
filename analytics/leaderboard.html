@@ -3,144 +3,324 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amoeboids leaderboard</title>
-<!-- Template for analytics/analyse.mjs: the script fills the "data" script tag below with the game's numbers. -->
+<title>FREDSuiteSOMAS</title>
+<!-- Template for analytics/analyse.mjs: the script fills the "data" script tag below with the game's numbers (see analytics/core.mjs). -->
 <style>
   :root {
-    color-scheme: dark;
-    --bg: #312e2b; --surface: #262421; --surface-2: #1f1d1b; --row: #2b2926; --row-alt: #302e2b;
-    --text: #ffffffde; --text-2: #b0aeab; --text-3: #8b8987; --grid: #ffffff14; --axis: #ffffff40;
-    --area: #8d8b89; --accent: #81b64c;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263; --s9: #8b8987;
+    color-scheme: light;
+    --page: #f4f3f0; --surface: #fcfcfb; --sunk: #eeede9; --hover: #0b0b0b0d;
+    --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #898781;
+    --line: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11, 11, 11, 0.12);
+    --accent: #2a78d6; --up: #006300; --down: #d03b3b; --warn: #b77700;
+    --mid: #f0efec; --pos: #2a78d6; --neg: #e34948;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948; --s9: #898781;
+    --q1: #cde2fb; --q2: #9ec5f4; --q3: #6da7ec; --q4: #3987e5; --q5: #256abf; --q6: #184f95; --q7: #0d366b;
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      color-scheme: light;
-      --bg: #f1f0ee; --surface: #ffffff; --surface-2: #f6f5f3; --row: #ffffff; --row-alt: #f6f5f3;
-      --text: #191919; --text-2: #555452; --text-3: #7a7876; --grid: #0000000f; --axis: #00000040; --area: #c9c7c4; --accent: #5d8a2f;
-      --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647; --s9: #9c9c9c;
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --sunk: #141413; --hover: #ffffff10;
+      --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781;
+      --line: #2c2c2a; --axis: #383835; --ring: rgba(255, 255, 255, 0.10);
+      --accent: #3987e5; --up: #0ca30c; --down: #e66767; --warn: #fab219;
+      --mid: #383835; --pos: #3987e5; --neg: #e66767;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; --s9: #898781;
+      --q1: #1f2a38; --q2: #184f95; --q3: #1c5cab; --q4: #256abf; --q5: #3987e5; --q6: #6da7ec; --q7: #9ec5f4;
     }
   }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --sunk: #141413; --hover: #ffffff10;
+    --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781;
+    --line: #2c2c2a; --axis: #383835; --ring: rgba(255, 255, 255, 0.10);
+    --accent: #3987e5; --up: #0ca30c; --down: #e66767; --warn: #fab219;
+    --mid: #383835; --pos: #3987e5; --neg: #e66767;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; --s9: #898781;
+    --q1: #1f2a38; --q2: #184f95; --q3: #1c5cab; --q4: #256abf; --q5: #3987e5; --q6: #6da7ec; --q7: #9ec5f4;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
-  main { max-width: 1320px; margin: 0 auto; padding: 20px 20px 60px; }
-  h1 { font-size: 22px; margin: 0 0 2px; }
-  h2 { font-size: 16px; margin: 0 0 10px; }
-  .sub { color: var(--text-2); margin: 0 0 18px; }
-  .card { background: var(--surface); border-radius: 8px; padding: 14px 16px; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
-  .tabs { display: flex; background: var(--surface-2); border-radius: 6px; padding: 3px; gap: 2px; flex-wrap: wrap; }
-  .tabs button { border: 0; background: none; color: var(--text-2); font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
-  .tabs button[aria-pressed="true"] { background: var(--row-alt); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
-  .tabs button:hover { color: var(--text); }
-  .hint { color: var(--text-3); font-size: 12px; margin-left: auto; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 6px; }
-  .legend button { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text); font: inherit; padding: 2px 0; cursor: pointer; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .num, td, .tip b { font-variant-numeric: tabular-nums; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch; gap: 20px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); height: 46px; }
+  .brand { display: flex; align-items: center; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand b { font-weight: 800; }
+  .brand i { font-style: normal; color: var(--ink-3); font-weight: 400; margin: 0 1px; }
+  .brand span { font-weight: 600; color: var(--accent); }
+  .brand small { margin-left: 8px; color: var(--ink-3); font-size: 11px; }
+  nav { display: flex; gap: 2px; }
+  nav button { border: 0; background: none; padding: 0 12px; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav button:hover { color: var(--ink); }
+  nav button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+  .meta { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .ghost { border: 1px solid var(--line); background: none; border-radius: 3px; padding: 3px 8px; cursor: pointer; color: var(--ink-2); }
+  .ghost:hover { color: var(--ink); border-color: var(--axis); }
+  @media (max-width: 900px) { .bar { flex-wrap: wrap; height: auto; padding: 6px 12px; } nav { overflow-x: auto; width: 100%; scrollbar-width: none; } nav button { padding: 8px 10px; } .meta { margin-left: 0; } }
+
+  main { max-width: 1480px; margin: 0 auto; padding: 16px 20px 60px; }
+  [data-view] { display: none; }
+  [data-view].on { display: block; }
+  h2 { font-size: 13px; font-weight: 650; margin: 0; }
+  h3 { font-size: 12px; font-weight: 600; margin: 14px 0 6px; color: var(--ink-2); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; min-width: 0; }
+  .panel + .panel, .row + .panel, .panel + .row, .row + .row { margin-top: 12px; }
+  .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .head .note { color: var(--ink-3); font-size: 12px; }
+  .head > :last-child:not(:first-child) { margin-left: auto; }
+  .row { display: grid; gap: 12px; align-items: start; }
+  .r-main { grid-template-columns: minmax(0, 1fr) 360px; }
+  .r-half { grid-template-columns: 1fr 1fr; }
+  .r-ind { grid-template-columns: minmax(0, 1fr) 380px; }
+  @media (max-width: 1080px) { .r-main, .r-half, .r-ind { grid-template-columns: 1fr; } }
+  .muted { color: var(--ink-3); }
+  .empty { color: var(--ink-3); padding: 18px 0; }
+
+  /* stat strip */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+  .kpi { padding: 10px 14px; border-right: 1px solid var(--line); min-width: 0; }
+  .kpi:last-child { border-right: 0; }
+  .kpi .l { color: var(--ink-3); font-size: 11.5px; }
+  .kpi .v { font-size: 20px; font-weight: 650; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .s { color: var(--ink-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* controls */
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: 0; border-right: 1px solid var(--line); background: none; padding: 4px 9px; cursor: pointer; color: var(--ink-2); }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--ink); background: var(--hover); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  select, input[type="search"] { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 4px 7px; }
+  input[type="search"] { min-width: 200px; }
+
+  /* chart */
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 6px; }
+  .legend button { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 0; cursor: pointer; }
   .legend button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
   .legend button.focus { font-weight: 700; }
-  .key { width: 16px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
-  .chart-wrap { position: relative; outline: none; border-radius: 6px; }
-  .chart-wrap:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-  svg { display: block; width: 100%; user-select: none; }
-  svg text { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--grid); border-radius: 6px; padding: 8px 10px; font-size: 12px; min-width: 170px; box-shadow: 0 6px 20px #0006; display: none; z-index: 2; }
-  .tip .when { color: var(--text-2); margin-bottom: 4px; }
-  .tip .r { display: flex; align-items: center; gap: 8px; }
-  .tip .r b { margin-left: auto; font-variant-numeric: tabular-nums; }
-  .tip .r span:nth-child(2) { color: var(--text-2); }
-  .scrub { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .scrub input { flex: 1; accent-color: var(--accent); }
-  .scrub button { background: var(--surface-2); color: var(--text); border: 0; border-radius: 4px; width: 30px; height: 28px; cursor: pointer; font: inherit; }
-  /* side panel */
-  .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-  .panel-head small { color: var(--text-2); }
-  .moves { border-radius: 6px; overflow: hidden; }
-  .move { display: grid; grid-template-columns: 26px 34px 1fr auto; gap: 6px; align-items: center; padding: 7px 8px; background: var(--row); cursor: pointer; border: 0; width: 100%; color: inherit; font: inherit; text-align: left; }
-  .move:nth-child(even) { background: var(--row-alt); }
-  .move:hover, .move.sel { background: #ffffff14; }
-  .move .pos { color: var(--text-3); font-weight: 700; }
-  .move .delta { font-size: 11px; font-weight: 700; }
-  .up { color: #81b64c; } .down { color: #fa412d; } .same { color: var(--text-3); }
-  .move .name { display: flex; align-items: center; gap: 7px; font-weight: 600; min-width: 0; }
-  .move .name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .move .val { font-variant-numeric: tabular-nums; font-weight: 700; display: flex; gap: 8px; align-items: center; }
-  .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; font-size: 11px; font-weight: 800; color: #fff; }
-  .coach { display: flex; gap: 10px; margin-top: 14px; }
-  .avatar { width: 44px; height: 44px; border-radius: 6px; flex: none; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 18px; }
-  .bubble { flex: 1; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; position: relative; }
-  .bubble::before { content: ""; position: absolute; left: -6px; top: 14px; border: 6px solid transparent; border-left: 0; border-right-color: var(--surface-2); }
-  .bubble .title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-  .bubble .eval { margin-left: auto; background: var(--text); color: var(--surface); border-radius: 3px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
-  .stats { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin-top: 8px; font-size: 13px; }
-  .stats span:nth-child(odd) { color: var(--text-2); }
-  .stats span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-  .tops { margin-top: 14px; }
-  .tops ol { margin: 0; padding-left: 22px; }
-  .tops li { padding: 2px 0; }
-  .tops li b { float: right; font-variant-numeric: tabular-nums; }
-  .tops li small { color: var(--text-3); }
+  .key { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+  .key.line { width: 14px; height: 2px; border-radius: 1px; }
+  .chart { position: relative; outline: none; }
+  .chart:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  svg { display: block; width: 100%; user-select: none; overflow: visible; }
+  svg text { fill: var(--ink-3); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 3px; padding: 6px 8px; font-size: 12px; min-width: 160px; box-shadow: 0 4px 14px #0000001f; display: none; z-index: 4; }
+  .tip .when { color: var(--ink-2); margin-bottom: 3px; }
+  .tip .r { display: flex; align-items: center; gap: 7px; }
+  .tip .r b { margin-left: auto; padding-left: 10px; }
+  .scrub { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .scrub input { flex: 1; accent-color: var(--ink); }
+  .scrub button { border: 1px solid var(--line); background: none; border-radius: 3px; width: 28px; height: 24px; cursor: pointer; }
+  .grades { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-2); font-size: 11.5px; margin-top: 8px; }
+  .grades span { display: inline-flex; gap: 4px; align-items: center; }
+
+  /* day panel */
+  .board { border-top: 1px solid var(--line); }
+  .brow { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 5px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; cursor: pointer; }
+  .brow:hover, .brow.sel { background: var(--hover); }
+  .brow .pos { color: var(--ink-3); font-weight: 600; }
+  .brow .name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+  .brow .name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brow .val { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .d { font-size: 11px; font-weight: 600; }
+  .up { color: var(--up); } .down { color: var(--down); } .same { color: var(--ink-3); }
+  .badge { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 4px; border-radius: 2px; font-size: 10.5px; font-weight: 800; color: #fff; }
+  .dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 12.5px; }
+  .dl dt { color: var(--ink-2); }
+  .dl dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .verdict { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-weight: 600; }
+  .verdict small { color: var(--ink-3); font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { border: 1px solid var(--line); border-radius: 2px; padding: 1px 6px; font-size: 11.5px; color: var(--ink-2); }
+  .chip b { color: var(--ink); font-weight: 650; }
+  .tops { margin: 0; padding: 0; list-style: none; counter-reset: t; }
+  .tops li { display: flex; gap: 6px; align-items: center; padding: 2px 0; counter-increment: t; }
+  .tops li::before { content: counter(t) "."; color: var(--ink-3); width: 18px; font-variant-numeric: tabular-nums; }
+  .tops li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .tops li small { color: var(--ink-3); }
+
+  /* findings & moments */
+  .findings { margin: 0; padding: 0; list-style: none; }
+  .findings li { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .findings li:last-child { border-bottom: 0; }
+  .findings .key { margin-top: 4px; }
+  .moments { max-height: 320px; overflow: auto; }
+  .moment { display: grid; grid-template-columns: 78px 14px 1fr; gap: 6px; align-items: start; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; cursor: pointer; }
+  .moment:hover { background: var(--hover); }
+  .moment .when { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .moment .key { margin-top: 4px; }
+
   /* tables */
-  section { margin-top: 18px; }
-  .table-scroll { overflow: auto; max-height: 520px; border-radius: 6px; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 7px 10px; text-align: right; white-space: nowrap; }
-  th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-2); font-weight: 600; cursor: pointer; z-index: 1; }
-  th:hover { color: var(--text); }
-  th.text, td.text { text-align: left; }
-  tbody tr:nth-child(odd) { background: var(--row); }
-  tbody tr:nth-child(even) { background: var(--row-alt); }
+  .scroll { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 5px 9px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--sunk); color: var(--ink-2); font-weight: 600; cursor: pointer; z-index: 1; user-select: none; }
+  th:hover { color: var(--ink); }
+  th.sorted::after { content: " ↓"; } th.sorted.asc::after { content: " ↑"; }
+  th.t, td.t { text-align: left; }
+  td.wrap { white-space: normal; min-width: 260px; }
+  tbody tr:hover { background: var(--hover); }
   tbody tr.click { cursor: pointer; }
-  tbody tr.click:hover { background: #ffffff14; }
-  .legend-moves { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-2); font-size: 12px; margin-top: 10px; }
-  .legend-moves span { display: inline-flex; gap: 5px; align-items: center; }
-  .filter { background: var(--surface-2); color: var(--text); border: 1px solid var(--grid); border-radius: 4px; padding: 5px 8px; font: inherit; }
+  tbody tr.sel { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+  td.neg { color: var(--down); } td.pos { color: var(--up); }
+  .cell-team { display: inline-flex; gap: 6px; align-items: center; }
+  .bar-in { display: inline-block; height: 8px; border-radius: 1px; background: var(--ink-3); vertical-align: middle; margin-right: 6px; }
+  .more { margin-top: 8px; }
+
+  /* matrices */
+  .matrix td, .matrix th { text-align: center; min-width: 54px; border: 2px solid var(--surface); }
+  .matrix th { position: static; cursor: default; background: none; font-size: 11.5px; }
+  .matrix th.t { text-align: right; }
+  .matrix td { font-weight: 600; border-radius: 2px; }
+  .matrix td.self { background: var(--sunk); color: var(--ink-3); }
+  .stack { display: flex; height: 14px; gap: 1px; border-radius: 2px; overflow: hidden; min-width: 160px; }
+  .stack i { display: block; height: 100%; }
+
+  /* heatmap */
+  .heat-wrap { position: relative; overflow-x: auto; }
+  .scale { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 11.5px; }
+  .scale i { width: 14px; height: 10px; display: inline-block; }
+
+  /* detail */
+  .detail-title { display: flex; align-items: center; gap: 8px; }
+  .detail-title h2 { font-size: 15px; }
+  .detail-sub { color: var(--ink-2); margin: 2px 0 10px; }
+  .mini th, .mini td { padding: 3px 6px; }
+  .mini th { position: static; }
 </style>
 </head>
 <body>
+<header class="bar">
+  <div class="brand" aria-label="FREDSuiteSOMAS"><b>FRED</b><i>Suite</i><span>SOMAS</span><small id="ver"></small></div>
+  <nav id="nav" aria-label="Views"></nav>
+  <div class="meta"><span id="meta"></span><button class="ghost" id="theme" title="Switch light / dark">Theme</button></div>
+</header>
+
 <main>
-  <h1>Agent leaderboard</h1>
-  <p class="sub" id="sub"></p>
-
-  <div class="layout">
-    <div class="card">
-      <div class="toolbar">
-        <div class="tabs" id="metrics" role="group" aria-label="Measure"></div>
-        <span class="hint">Click the chart to inspect a day · ← → to step</span>
+  <!-- OVERVIEW -->
+  <section data-view="overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="row r-main" style="margin-top:12px">
+      <div class="panel">
+        <div class="head">
+          <div class="seg" id="metrics" role="group" aria-label="Measure"></div>
+          <span class="note">Click the chart to inspect a day · ← → step · double-click a team to focus it</span>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="chart" id="chart" tabindex="0" aria-label="Team performance over time">
+          <svg id="svg" role="img"></svg>
+          <div class="tip" id="tip"></div>
+        </div>
+        <div class="scrub">
+          <button id="prev" aria-label="Previous day">‹</button>
+          <input type="range" id="slider" min="0" value="0" aria-label="Day">
+          <button id="next" aria-label="Next day">›</button>
+        </div>
+        <div class="grades" id="gradeLegend"></div>
       </div>
-      <div class="legend" id="legend"></div>
-      <div class="chart-wrap" id="chart" tabindex="0" aria-label="Team performance over time">
-        <svg id="svg" role="img"></svg>
-        <div class="tip" id="tip"></div>
-      </div>
-      <div class="scrub">
-        <button id="prev" aria-label="Previous day">‹</button>
-        <input type="range" id="slider" min="0" value="0" aria-label="Day">
-        <button id="next" aria-label="Next day">›</button>
-      </div>
-      <div class="legend-moves" id="moveLegend"></div>
+      <aside class="panel" id="day">
+        <div class="head"><h2 id="dTitle"></h2><span class="note" id="dTurn"></span></div>
+        <div class="board" id="dBoard"></div>
+        <div class="verdict" id="dVerdict"></div>
+        <dl class="dl" id="dStats"></dl>
+        <h3>That day</h3>
+        <div class="chips" id="dEvents"></div>
+        <h3>Top individuals</h3>
+        <ol class="tops" id="dTop"></ol>
+      </aside>
     </div>
-
-    <aside class="card" id="panel">
-      <div class="panel-head"><h2 id="pTitle"></h2><small id="pTurn"></small></div>
-      <div class="moves" id="pBoard"></div>
-      <div class="coach" id="pCoach"></div>
-      <div class="tops"><h2>Top individuals</h2><ol id="pTop"></ol></div>
-    </aside>
-  </div>
-
-  <section class="card">
-    <h2>Final standings</h2>
-    <div class="table-scroll" id="tSummary"></div>
+    <div class="row r-half" style="margin-top:12px">
+      <div class="panel"><div class="head"><h2>Findings</h2></div><ul class="findings" id="insights"></ul></div>
+      <div class="panel"><div class="head"><h2>Key moments</h2><span class="note">Click to jump to the day</span></div><div class="moments" id="moments"></div></div>
+    </div>
   </section>
-  <section class="card">
-    <h2>Score per individual by month</h2>
-    <div class="table-scroll" id="tMonthly"></div>
+
+  <!-- TEAMS -->
+  <section data-view="teams">
+    <div class="panel">
+      <div class="head"><h2>Final standings</h2><span class="note">Ranked by score per individual. Click a column to sort, a row to focus the team on the overview chart.</span></div>
+      <div class="scroll" id="tSummary"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Trends</h2><span class="note">Whole game, one line per measure. Hover a line for the last value.</span></div>
+      <div class="scroll" id="tTrends" style="max-height:none"></div>
+    </div>
+    <div class="row r-half">
+      <div class="panel">
+        <div class="head"><h2>Head to head</h2><span class="note">Share of days the row team out-gained the column team</span></div>
+        <div id="h2h" style="overflow:auto"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><h2>Food given</h2><span class="note">Carrots given from the row team to the column team</span></div>
+        <div id="gifts" style="overflow:auto"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Day grades</h2><span class="note">How each team's days were graded against the field</span></div>
+      <div id="gradeBars"></div>
+    </div>
   </section>
-  <section class="card">
-    <div class="toolbar"><h2 style="margin:0">Individuals</h2><input class="filter" id="find" placeholder="Filter by name or team" style="margin-left:auto"></div>
-    <div class="table-scroll" id="tAgents"></div>
+
+  <!-- INDIVIDUALS -->
+  <section data-view="individuals">
+    <div class="row r-ind">
+      <div class="panel">
+        <div class="head">
+          <h2>Individuals</h2>
+          <span class="note" id="indCount"></span>
+          <div style="display:flex;gap:6px"><select id="indTeam" aria-label="Team"></select><input type="search" id="find" placeholder="Filter by name"></div>
+        </div>
+        <div class="scroll" id="tAgents" style="max-height:720px"></div>
+      </div>
+      <aside class="panel" id="agentDetail"><p class="empty">Select an individual to see their game.</p></aside>
+    </div>
+  </section>
+
+  <!-- PLOTS -->
+  <section data-view="plots">
+    <div class="panel">
+      <div class="head">
+        <h2>Plots by day</h2>
+        <div class="seg" id="heatMetric" role="group" aria-label="Plot measure"></div>
+        <span class="scale" id="heatScale"></span>
+      </div>
+      <div class="heat-wrap chart" id="heat"><svg id="heatSvg"></svg><div class="tip" id="heatTip"></div></div>
+      <p class="note muted" style="margin:6px 0 0">A red tick under a cell means blight struck that plot that day. Click a cell to open the day on the overview.</p>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Plot summary</h2></div>
+      <div class="scroll" id="tPlots"></div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section data-view="events">
+    <div class="panel">
+      <div class="head"><h2>Event kinds</h2><span class="note" id="evNote"></span></div>
+      <div class="scroll" id="tKinds"></div>
+    </div>
+    <div class="panel">
+      <div class="head">
+        <h2>Event log</h2>
+        <span class="note" id="logCount"></span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><select id="logKind" aria-label="Kind"></select><select id="logTeam" aria-label="Team"></select><input type="search" id="logFind" placeholder="Search messages and names"></div>
+      </div>
+      <div class="scroll" id="tLog" style="max-height:640px"></div>
+      <button class="ghost more" id="logMore" hidden>Show more</button>
+    </div>
+  </section>
+
+  <!-- MONTHS -->
+  <section data-view="months">
+    <div class="panel">
+      <div class="head"><h2>Score per individual by month</h2><span class="note">Bold is the month's winner</span></div>
+      <div class="scroll" id="tMonthly"></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Monthly margins</h2><span class="note">Each team's monthly score relative to that month's field average</span></div>
+      <div id="monthChart" class="chart"><svg id="monthSvg"></svg><div class="tip" id="monthTip"></div></div>
+    </div>
   </section>
 </main>
 
@@ -151,46 +331,109 @@ const D = JSON.parse(document.getElementById("data").textContent);
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const N = D.turns.length, T = D.teams.length;
-const color = (k) => `var(--s${k < 8 ? k + 1 : 9})`;
-const el = (tag, attrs = {}, text) => {
+const color = (k) => (k < 0 ? "var(--ink-3)" : `var(--s${k < 8 ? k + 1 : 9})`);
+const el = (tag, attrs = {}, ...kids) => {
   const e = tag.startsWith("svg:") ? document.createElementNS(NS, tag.slice(4)) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
     if (k === "class") e.setAttribute("class", v); else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
   }
-  if (text != null) e.textContent = text;
+  for (const c of kids) if (c != null) e.append(c);
   return e;
 };
-const fmt = (v, dp = 1) => (Math.round(v * 10 ** dp) / 10 ** dp).toLocaleString(undefined, { maximumFractionDigits: dp });
+const fmt = (v, dp = 1) => (v == null || !isFinite(v) ? "–" : (Math.round(v * 10 ** dp) / 10 ** dp).toLocaleString(undefined, { maximumFractionDigits: dp }));
 const signed = (v, dp = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), dp);
-const possessive = (s) => (s.endsWith("s") ? s + "'" : s + "'s");
-const when = (i) => `Month ${D.turns[i].m} · Day ${D.turns[i].d}`;
+const pct = (v, dp = 0) => fmt(v, dp) + "%";
+const when = (i) => `Month ${D.turns[i].m}, day ${D.turns[i].d}`;
+const short = (i) => `M${D.turns[i].m} D${D.turns[i].d}`;
+const sw = (k, line) => el("span", { class: "key" + (line ? " line" : ""), style: `background:${color(k)}` });
+const teamCell = (k, text) => el("span", { class: "cell-team" }, sw(k), text);
+const agentName = (id) => (D.agents[id] ? D.agents[id][0] : id >= 0 ? `#${id}` : "");
+const agentTeam = (id) => (D.agents[id] ? D.agents[id][1] : -1);
+const sumArr = (a) => a.reduce((s, v) => s + v, 0);
+const plural = (n, w) => `${fmt(n, 0)} ${w}${n === 1 ? "" : "s"}`;
 
 const MOVES = {
-  brilliant:  { sym: "!!", c: "#1baca6", text: "brilliant", note: "best gain of the day and took the lead" },
-  great:      { sym: "!",  c: "#5c8bb0", text: "great",     note: "clearly the best gain of the day" },
-  best:       { sym: "★",  c: "#81b64c", text: "the best",  note: "joint or narrowly best gain of the day" },
-  excellent:  { sym: "✓",  c: "#81b64c", text: "excellent", note: "within 15% of the best gain" },
-  good:       { sym: "✓",  c: "#95b776", text: "good",      note: "within 35% of the best gain" },
-  book:       { sym: "≡",  c: "#a88865", text: "book",      note: "every team gained the same" },
-  inaccuracy: { sym: "?!", c: "#e6a700", text: "an inaccuracy", note: "35–60% of the way from the best gain to the worst" },
-  mistake:    { sym: "?",  c: "#ff7f3f", text: "a mistake", note: "60–85% of the way from the best gain to the worst" },
-  blunder:    { sym: "??", c: "#fa412d", text: "a blunder", note: "within 15% of the worst gain of the day" },
+  brilliant:  { sym: "!!", c: "#1b9e98", text: "brilliant", note: "best gain of the day and took the lead" },
+  great:      { sym: "!",  c: "#4f7ea6", text: "great",     note: "clearly the best gain of the day" },
+  best:       { sym: "★",  c: "#5f9638", text: "best",      note: "joint or narrowly best gain of the day" },
+  excellent:  { sym: "✓",  c: "#6fa346", text: "excellent", note: "within 15% of the best gain" },
+  good:       { sym: "✓",  c: "#8aa871", text: "good",      note: "within 35% of the best gain" },
+  book:       { sym: "=",  c: "#9a8062", text: "even",      note: "every team gained the same" },
+  inaccuracy: { sym: "?!", c: "#c99300", text: "an inaccuracy", note: "35–60% of the way from the best gain to the worst" },
+  mistake:    { sym: "?",  c: "#e0702f", text: "a mistake", note: "60–85% of the way from the best gain to the worst" },
+  blunder:    { sym: "??", c: "#d03b3b", text: "a blunder", note: "within 15% of the worst gain of the day" },
 };
 const NOTABLE = new Set(["brilliant", "great", "mistake", "blunder"]);
-const badge = (name) => { const m = MOVES[name]; return el("span", { class: "badge", style: `background:${m.c}`, title: name }, m.sym); };
+const badge = (name) => el("span", { class: "badge", style: `background:${MOVES[name].c}`, title: `${name}: ${MOVES[name].note}` }, MOVES[name].sym);
 
 const METRICS = [
-  { id: "mean",  label: "Score",          tip: "Mean game-total score per individual", fmt: (v) => fmt(v) },
-  { id: "lead",  label: "Lead vs field",  tip: "Score per individual minus the average team", fmt: (v) => signed(v), zero: true },
-  { id: "rank",  label: "Rank",           tip: "Position by score per individual", fmt: (v) => "#" + v, invert: true },
-  { id: "gain",  label: "Daily gain",     tip: "Score gained that day per individual", fmt: (v) => fmt(v, 2), zero: true },
-  { id: "alive", label: "Alive",          tip: "Share of the team still in play", fmt: (v) => fmt(v, 0) + "%" },
-];
-const state = { metric: "lead", sel: N - 1, focus: null, hidden: new Set() };
+  { id: "lead",     label: "Lead",      tip: "Score per individual minus the average team", f: (v) => signed(v), zero: true },
+  { id: "mean",     label: "Score",     tip: "Mean game-total score per individual", f: (v) => fmt(v) },
+  { id: "rank",     label: "Rank",      tip: "Position by score per individual", f: (v) => "#" + v, invert: true },
+  { id: "gain",     label: "Gain",      tip: "Score gained that day per individual", f: (v) => fmt(v, 2), zero: true },
+  { id: "momentum", label: "Momentum",  tip: "Average daily gain over the last 7 days", f: (v) => fmt(v, 2), zero: true },
+  { id: "rating",   label: "Rating",    tip: "Elo-style rating from daily head-to-head duels on gain (starts at 1200)", f: (v) => fmt(v, 0) },
+  { id: "alive",    label: "Alive",     tip: "Share of the team still in play", f: (v) => pct(v), pctAxis: true },
+  { id: "body",     label: "Body",      tip: "Mean body reserve; falls when individuals eat less than a full meal", f: (v) => fmt(v, 2), need: "hasBody" },
+  { id: "hungry",   label: "Hungry",    tip: "Individuals whose body reserve fell that day", f: (v) => fmt(v, 0), need: "hasBody" },
+  { id: "food",     label: "Food",      tip: "Food in store per individual", f: (v) => fmt(v, 2) },
+  { id: "harvested",label: "Harvest",   tip: "Carrots harvested per individual that day", f: (v) => fmt(v, 2) },
+  { id: "given",    label: "Given",     tip: "Carrots the team gave away that day", f: (v) => fmt(v, 0), need: "hasEvents" },
+].filter((m) => !m.need || D[m.need]);
+const state = { view: "overview", metric: "lead", sel: N - 1, focus: null, hidden: new Set(), agent: null };
 
-// ---------- header ----------
-const months = new Set(D.turns.map((t) => t.m)).size;
-$("sub").textContent = `Game ${D.game} · ${T} teams · ${D.individuals.length} individuals · ${N} days over ${months} month${months > 1 ? "s" : ""}`;
+// ---------- header & navigation ----------
+const VIEWS = [["overview", "Overview"], ["teams", "Teams"], ["individuals", "Individuals"], ["plots", "Plots", D.hasPlots], ["events", "Events", D.hasEvents], ["months", "Months"]];
+$("ver").textContent = "v" + (D.version || "");
+$("meta").textContent = `Game ${D.game} · ${T} teams · ${D.totals.individuals} individuals · ${N} days · ${D.totals.months} month${D.totals.months > 1 ? "s" : ""}`;
+document.title = `${D.game} · FREDSuiteSOMAS`;
+for (const [id, label, ok = true] of VIEWS) {
+  if (!ok) continue;
+  const b = el("button", { "data-to": id }, label);
+  b.onclick = () => show(id);
+  $("nav").append(b);
+}
+function show(id) {
+  state.view = id;
+  document.querySelectorAll("[data-view]").forEach((s) => s.classList.toggle("on", s.dataset.view === id));
+  [...$("nav").children].forEach((b) => b.setAttribute("aria-current", b.dataset.to === id));
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  if (id === "overview") draw();
+  if (id === "plots") drawHeat();
+  if (id === "months") drawMonths();
+}
+$("theme").onclick = () => {
+  const dark = getComputedStyle(document.documentElement).colorScheme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  redrawAll();
+};
+
+// ---------- overview: stat strip ----------
+(function kpis() {
+  const t = D.totals, w = D.summary[0], r2 = D.summary[1];
+  const tiles = [
+    ["Winner", w.team, r2 ? `${signed(w.score_per_individual - r2.score_per_individual)} over ${r2.team}` : `${fmt(w.score_per_individual)} per individual`],
+    ["Lead changes", fmt(t.lead_changes, 0), `${w.team} led ${w.days_in_lead} of ${N} days`],
+    ["Still in play", `${t.alive_at_end} / ${t.individuals}`, `${plural(t.exclusions, "exclusion")} in total`],
+    ["Harvested", fmt(t.harvested, 0), `${fmt(t.eaten, 0)} eaten` + (D.hasEvents ? ` · ${fmt(t.given, 0)} given` : "")],
+  ];
+  if (D.hasBody) tiles.push(["Hungry days", fmt(t.hungry_days, 0), "individual-days with a falling body"]);
+  if (D.hasEvents) {
+    tiles.push(["Quota breaches", fmt(t.breaches, 0), `${plural(t.sanctions, "sanction")} applied`]);
+    tiles.push(["Blights", fmt(t.blights, 0), `${plural(t.failures, "plot failure")}`]);
+    tiles.push(["Proposals", fmt(t.proposals, 0), `${plural(t.rejected, "rejected action")}`]);
+  }
+  if (t.errors) tiles.push(["Code errors", fmt(t.errors, 0), "individual-days with an agent error"]);
+  $("kpis").replaceChildren(...tiles.map(([l, v, s]) => el("div", { class: "kpi" }, el("div", { class: "l" }, l), el("div", { class: "v", title: v }, v), el("div", { class: "s", title: s }, s))));
+})();
+
+$("insights").replaceChildren(...D.insights.map((x) => el("li", {}, sw(x.k), el("span", {}, x.text))));
+$("moments").replaceChildren(...(D.moments.length ? D.moments.map((m) => {
+  const b = el("button", { class: "moment" }, el("span", { class: "when" }, short(m.i)), sw(m.k), el("span", {}, m.text));
+  b.onclick = () => select(m.i);
+  return b;
+}) : [el("p", { class: "empty" }, "Nothing stood out.")]));
 
 for (const m of METRICS) {
   const b = el("button", { "aria-pressed": m.id === state.metric, title: m.tip }, m.label);
@@ -198,22 +441,19 @@ for (const m of METRICS) {
   $("metrics").append(b);
 }
 D.teams.forEach((t, k) => {
-  const b = el("button", { "aria-pressed": "true", title: "Click to show or hide · double-click to focus" });
-  b.append(el("span", { class: "key", style: `background:${color(k)}` }), el("span", {}, t.name));
+  const b = el("button", { "aria-pressed": "true", title: `${t.policy || ""} · click to show or hide, double-click to focus` }, sw(k, true), t.name);
   b.onclick = () => { state.hidden.has(k) ? state.hidden.delete(k) : state.hidden.add(k); b.setAttribute("aria-pressed", !state.hidden.has(k)); draw(); };
   b.ondblclick = () => { state.hidden.delete(k); b.setAttribute("aria-pressed", "true"); focusTeam(k); };
   $("legend").append(b);
 });
-for (const [name, m] of Object.entries(MOVES)) {
-  const s = el("span", { title: m.note }); s.append(badge(name), document.createTextNode(name)); $("moveLegend").append(s);
-}
+for (const name of D.classes) $("gradeLegend").append(el("span", { title: MOVES[name].note }, badge(name), name));
 
-// ---------- chart ----------
+// ---------- overview: main chart ----------
 const svg = $("svg"), wrap = $("chart"), tip = $("tip");
 let geo = null;
 
 function niceTicks(lo, hi, count = 5) {
-  if (hi - lo < 1e-9) { hi = lo + 1; }
+  if (hi - lo < 1e-9) hi = lo + 1;
   const raw = (hi - lo) / count, mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= raw);
   const ticks = [];
@@ -221,12 +461,20 @@ function niceTicks(lo, hi, count = 5) {
   if (ticks[ticks.length - 1] < hi) ticks.push(ticks[ticks.length - 1] + step);
   return ticks;
 }
+function monthGrid(g, x, top, bottom, H) {
+  D.turns.forEach((t, i) => {
+    if (i > 0 && D.turns[i - 1].m === t.m) return;
+    if (i > 0) g.append(el("svg:line", { x1: x(i), x2: x(i), y1: top, y2: bottom, stroke: "var(--line)", "stroke-dasharray": "2 3" }));
+    g.append(el("svg:text", { x: x(i) + 3, y: H - 6 }, `M${t.m}`));
+  });
+}
 
 function draw() {
+  if (state.view !== "overview") return;
   const metric = METRICS.find((m) => m.id === state.metric);
   const series = D.series[metric.id];
-  const W = wrap.clientWidth, H = Math.max(300, Math.min(440, W * 0.5));
-  const m = { l: 50, r: 14, t: 22, b: 26 };
+  const W = wrap.clientWidth || 800, H = Math.max(300, Math.min(460, W * 0.48));
+  const m = { l: 52, r: 12, t: 14, b: 24 };
   const visible = D.teams.map((_, k) => k).filter((k) => !state.hidden.has(k));
   let lo, hi, ticks;
   if (metric.invert) {
@@ -234,7 +482,7 @@ function draw() {
   } else {
     const all = visible.flatMap((k) => series[k]);
     lo = Math.min(...all, metric.zero ? 0 : Infinity); hi = Math.max(...all, metric.zero ? 0 : -Infinity);
-    if (metric.id === "alive") { lo = Math.min(lo, 0); hi = 100; }
+    if (metric.pctAxis) { lo = Math.min(lo, 0); hi = 100; }
     if (!isFinite(lo)) { lo = 0; hi = 1; }
     ticks = niceTicks(lo, hi); lo = ticks[0]; hi = ticks[ticks.length - 1];
   }
@@ -246,34 +494,36 @@ function draw() {
 
   const grid = el("svg:g");
   for (const v of ticks) {
-    grid.append(el("svg:line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: metric.zero && v === 0 ? "var(--axis)" : "var(--grid)" }));
-    grid.append(el("svg:text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, metric.fmt(v)));
+    grid.append(el("svg:line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: metric.zero && v === 0 ? "var(--axis)" : "var(--line)" }));
+    grid.append(el("svg:text", { x: m.l - 8, y: y(v) + 3.5, "text-anchor": "end" }, metric.f(v)));
   }
-  // Month boundaries, like move numbers along the bottom.
-  D.turns.forEach((t, i) => {
-    if (t.d !== 1) return;
-    if (i > 0) grid.append(el("svg:line", { x1: x(i), x2: x(i), y1: m.t, y2: H - m.b, stroke: "var(--grid)", "stroke-dasharray": "2 3" }));
-    grid.append(el("svg:text", { x: x(i) + 3, y: H - 8 }, `M${t.m}`));
-  });
+  monthGrid(grid, x, m.t, H - m.b, H);
   svg.append(grid);
 
-  // Single-series area, chess.com style, when one team is focused.
   if (state.focus != null && !metric.invert && !state.hidden.has(state.focus)) {
     const s = series[state.focus], base = y(metric.zero ? 0 : lo);
     let d = `M${x(0)},${base}`;
     s.forEach((v, i) => (d += `L${x(i)},${y(v)}`));
-    svg.append(el("svg:path", { d: d + `L${x(N - 1)},${base}Z`, fill: color(state.focus), opacity: 0.16 }));
+    svg.append(el("svg:path", { d: d + `L${x(N - 1)},${base}Z`, fill: color(state.focus), opacity: 0.12 }));
   }
-
   const order = [...visible].sort((a, b) => (a === state.focus) - (b === state.focus));
   for (const k of order) {
     let d = "";
     series[k].forEach((v, i) => (d += `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`));
     const dim = state.focus != null && state.focus !== k;
-    svg.append(el("svg:path", { d, fill: "none", stroke: color(k), "stroke-width": k === state.focus ? 3 : 2, "stroke-linejoin": "round", opacity: dim ? 0.3 : 1 }));
+    svg.append(el("svg:path", { d, fill: "none", stroke: color(k), "stroke-width": k === state.focus ? 2.5 : 1.75, "stroke-linejoin": "round", opacity: dim ? 0.25 : 1 }));
+  }
+  // Direct labels at the right end when there are few teams.
+  if (visible.length <= 4 && W > 600) {
+    const placed = [];
+    for (const k of [...visible].sort((a, b) => y(series[a][N - 1]) - y(series[b][N - 1]))) {
+      let ly = y(series[k][N - 1]) - 6;
+      if (placed.length && ly - placed[placed.length - 1] < 12) ly = placed[placed.length - 1] + 12;
+      placed.push(ly);
+      svg.append(el("svg:text", { x: W - m.r - 10, y: ly, "text-anchor": "end", style: "fill:var(--ink-2);font-weight:600;stroke:var(--surface);stroke-width:3px;paint-order:stroke" }, D.teams[k].name));
+    }
   }
 
-  // Markers: notable moves of the focused team, otherwise every change of leader.
   const marks = el("svg:g");
   if (state.focus != null && !state.hidden.has(state.focus)) {
     D.cls[state.focus].forEach((c, i) => {
@@ -283,43 +533,40 @@ function draw() {
   } else {
     for (let i = 1; i < N; i++) {
       const k = D.series.rank.findIndex((r) => r[i] === 1);
-      if (D.series.rank[k][i - 1] !== 1 && !state.hidden.has(k)) marks.append(el("svg:circle", { cx: x(i), cy: y(series[k][i]), r: 4.5, fill: color(k), stroke: "var(--surface)", "stroke-width": 2 }));
+      if (D.series.rank[k][i - 1] !== 1 && !state.hidden.has(k)) marks.append(el("svg:circle", { cx: x(i), cy: y(series[k][i]), r: 4, fill: color(k), stroke: "var(--surface)", "stroke-width": 2 }));
     }
   }
   svg.append(marks);
 
-  // Selected day.
   const sx = x(state.sel);
-  svg.append(el("svg:line", { x1: sx, x2: sx, y1: m.t - 6, y2: H - m.b, stroke: "var(--text)", "stroke-width": 1.5, opacity: 0.8 }));
-  for (const k of visible) svg.append(el("svg:circle", { cx: sx, cy: y(series[k][state.sel]), r: 4.5, fill: color(k), stroke: "var(--surface)", "stroke-width": 2 }));
-
-  geo.cross = el("svg:line", { y1: m.t, y2: H - m.b, stroke: "var(--text-2)", "stroke-dasharray": "3 3", visibility: "hidden" });
+  svg.append(el("svg:line", { x1: sx, x2: sx, y1: m.t - 4, y2: H - m.b, stroke: "var(--ink)", "stroke-width": 1, opacity: 0.7 }));
+  for (const k of visible) svg.append(el("svg:circle", { cx: sx, cy: y(series[k][state.sel]), r: 4, fill: color(k), stroke: "var(--surface)", "stroke-width": 2 }));
+  geo.cross = el("svg:line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-3)", "stroke-dasharray": "3 3", visibility: "hidden" });
   svg.append(geo.cross);
 }
 
-function indexAt(evt) {
-  const r = svg.getBoundingClientRect();
-  const px = ((evt.clientX - r.left) / r.width) * geo.W;
-  return Math.max(0, Math.min(N - 1, Math.round(((px - geo.m.l) / (geo.W - geo.m.l - geo.m.r)) * (N - 1))));
+function indexAt(evt, g, target) {
+  const r = target.getBoundingClientRect();
+  const px = ((evt.clientX - r.left) / r.width) * g.W;
+  return Math.max(0, Math.min(N - 1, Math.round(((px - g.m.l) / (g.W - g.m.l - g.m.r)) * (N - 1))));
+}
+function placeTip(t, host, e) {
+  t.style.display = "block";
+  const wr = host.getBoundingClientRect(), px = e.clientX - wr.left;
+  t.style.left = Math.max(0, Math.min(px + 14, wr.width - t.offsetWidth - 4)) + "px";
+  t.style.top = Math.max(0, e.clientY - wr.top - t.offsetHeight - 12) + "px";
 }
 wrap.addEventListener("pointermove", (e) => {
   if (!geo) return;
-  const i = indexAt(e), { x, series, metric } = geo;
+  const i = indexAt(e, geo, svg), { x, series, metric } = geo;
   geo.cross.setAttribute("x1", x(i)); geo.cross.setAttribute("x2", x(i)); geo.cross.setAttribute("visibility", "visible");
   tip.replaceChildren(el("div", { class: "when" }, `${when(i)} · ${metric.label}`));
   const ks = D.teams.map((_, k) => k).filter((k) => !state.hidden.has(k)).sort((a, b) => (metric.invert ? 1 : -1) * (series[a][i] - series[b][i]));
-  for (const k of ks) {
-    const r = el("div", { class: "r" });
-    r.append(el("span", { class: "key", style: `background:${color(k)}` }), el("span", {}, D.teams[k].name), el("b", {}, metric.fmt(series[k][i])));
-    tip.append(r);
-  }
-  tip.style.display = "block";
-  const wr = wrap.getBoundingClientRect(), px = e.clientX - wr.left;
-  tip.style.left = Math.min(px + 14, wr.width - tip.offsetWidth - 4) + "px";
-  tip.style.top = Math.max(0, e.clientY - wr.top - tip.offsetHeight - 12) + "px";
+  for (const k of ks) tip.append(el("div", { class: "r" }, sw(k), el("span", {}, D.teams[k].name), el("b", {}, metric.f(series[k][i]))));
+  placeTip(tip, wrap, e);
 });
 wrap.addEventListener("pointerleave", () => { tip.style.display = "none"; geo?.cross.setAttribute("visibility", "hidden"); });
-wrap.addEventListener("click", (e) => select(indexAt(e)));
+wrap.addEventListener("click", (e) => select(indexAt(e, geo, svg)));
 wrap.addEventListener("keydown", (e) => {
   const step = { ArrowLeft: -1, ArrowRight: 1, Home: -N, End: N, PageUp: -30, PageDown: 30 }[e.key];
   if (step) { e.preventDefault(); select(state.sel + step); }
@@ -332,151 +579,521 @@ $("next").onclick = () => select(state.sel + 1);
 function select(i) {
   state.sel = Math.max(0, Math.min(N - 1, i));
   $("slider").value = state.sel;
-  draw(); panel();
+  if (state.view !== "overview") show("overview");
+  draw(); dayPanel();
 }
 function focusTeam(k) {
   state.focus = state.focus === k ? null : k;
   [...$("legend").children].forEach((b, j) => b.classList.toggle("focus", j === state.focus));
-  draw(); panel();
+  if (state.view !== "overview") show("overview");
+  draw(); dayPanel();
 }
 
-// ---------- side panel: the leaderboard at the selected day ----------
-function panel() {
+// ---------- overview: day panel ----------
+// Event counts per day, by team, from the log (only kinds that are listed).
+const dayKinds = D.events.byDay.map((row, j) => [D.events.kinds[j], row]);
+function dayPanel() {
   const i = state.sel, S = D.series;
-  $("pTitle").textContent = when(i);
-  $("pTurn").textContent = `Day ${D.turns[i].t} of ${N}`;
+  $("dTitle").textContent = when(i);
+  $("dTurn").textContent = `day ${i + 1} of ${N}`;
   const ks = D.teams.map((_, k) => k).sort((a, b) => S.rank[a][i] - S.rank[b][i]);
-  $("pBoard").replaceChildren(...ks.map((k) => {
+  $("dBoard").replaceChildren(...ks.map((k) => {
     const prev = i > 0 ? S.rank[k][i - 1] : S.rank[k][i], d = prev - S.rank[k][i];
-    const row = el("button", { class: "move" + (k === state.focus ? " sel" : ""), title: "Click to focus this team on the chart" });
-    const name = el("span", { class: "name" });
-    name.append(el("span", { class: "key", style: `background:${color(k)}` }), el("span", {}, D.teams[k].name));
-    const val = el("span", { class: "val" });
-    val.append(el("span", {}, fmt(S.mean[k][i])), badge(D.classes[D.cls[k][i]]));
-    row.append(el("span", { class: "pos" }, S.rank[k][i] + "."), el("span", { class: "delta " + (d > 0 ? "up" : d < 0 ? "down" : "same") }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : "–"), name, val);
+    const row = el("button", { class: "brow" + (k === state.focus ? " sel" : ""), title: "Focus this team" },
+      el("span", { class: "pos" }, S.rank[k][i] + "."),
+      el("span", { class: "d " + (d > 0 ? "up" : d < 0 ? "down" : "same") }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : "–"),
+      el("span", { class: "name" }, sw(k), el("span", {}, D.teams[k].name)),
+      el("span", { class: "val" }, fmt(S.mean[k][i])),
+      badge(D.classes[D.cls[k][i]]));
     row.onclick = () => focusTeam(k);
     return row;
   }));
 
   const k = state.focus ?? ks[0];
-  const mv = D.classes[D.cls[k][i]], M = MOVES[mv];
-  const gains = D.teams.map((_, j) => S.gain[j][i]), bestGain = Math.max(...gains);
+  const mv = D.classes[D.cls[k][i]];
+  $("dVerdict").replaceChildren(sw(k), el("span", {}, `${D.teams[k].name}: ${MOVES[mv].text} day`), badge(mv), el("small", {}, MOVES[mv].note));
+  const gains = D.teams.map((_, j) => S.gain[j][i]);
   const [bestId, bestScore] = D.best[k][i];
-  const coach = $("pCoach");
-  coach.replaceChildren();
-  coach.append(el("div", { class: "avatar", style: `background:${color(k)}` }, D.teams[k].name.slice(0, 1)));
-  const b = el("div", { class: "bubble" });
-  const title = el("div", { class: "title" });
-  title.append(badge(mv), el("span", { style: `color:${M.c}` }, `${possessive(D.teams[k].name)} day was ${M.text}`), el("span", { class: "eval" }, signed(S.lead[k][i])));
-  b.append(title, el("div", { style: "color:var(--text-2);font-size:12px;margin-top:2px" }, M.note));
-  const stats = el("div", { class: "stats" });
-  const add = (a, v) => stats.append(el("span", {}, a), el("span", {}, v));
-  add("Rank", `#${S.rank[k][i]} of ${T}`);
-  add("Score per individual", fmt(S.mean[k][i], 2));
-  add("Lead vs field", signed(S.lead[k][i], 2));
-  add("Gain today", `${fmt(S.gain[k][i], 2)} (best ${fmt(bestGain, 2)})`);
-  add("Alive", `${fmt(S.alive[k][i], 0)}%`);
-  add("Harvested / eaten", `${fmt(S.harvested[k][i], 2)} / ${fmt(S.eaten[k][i], 2)}`);
-  add("Food in store", fmt(S.food[k][i], 2));
-  add("Mind", fmt(S.mind[k][i], 2));
-  add("Agents with errors", String(S.errors[k][i]));
-  add("Best individual", `${D.agents[bestId][0]} (${fmt(bestScore)})`);
-  b.append(stats);
-  coach.append(b);
+  const rows = [
+    ["Rank", `#${S.rank[k][i]} of ${T}`],
+    ["Score per individual", fmt(S.mean[k][i], 2)],
+    ["Lead vs field", signed(S.lead[k][i], 2)],
+    ["Gain today", `${fmt(S.gain[k][i], 2)}  (best ${fmt(Math.max(...gains), 2)})`],
+    ["7-day momentum", fmt(S.momentum[k][i], 2)],
+    ["Rating", `${fmt(S.rating[k][i], 0)}  (${signed(S.rating[k][i] - (i ? S.rating[k][i - 1] : 1200), 1)})`],
+    ["Alive", pct(S.alive[k][i])],
+    D.hasBody && ["Body reserve", fmt(S.body[k][i], 2)],
+    D.hasBody && ["Hungry individuals", fmt(S.hungry[k][i], 0)],
+    ["Harvested / eaten", `${fmt(S.harvested[k][i], 2)} / ${fmt(S.eaten[k][i], 2)}`],
+    ["Food in store", fmt(S.food[k][i], 2)],
+    ["Mind", fmt(S.mind[k][i], 2)],
+    D.hasEvents && ["Breaches / sanctions", `${S.breaches[k][i]} / ${S.sanctions[k][i]}`],
+    D.hasEvents && ["Given / received", `${fmt(S.given[k][i], 0)} / ${fmt(S.received[k][i], 0)}`],
+    S.errors[k][i] > 0 && ["Agents with errors", String(S.errors[k][i])],
+    ["Best individual", `${agentName(bestId)} (${fmt(bestScore)})`],
+  ].filter(Boolean);
+  $("dStats").replaceChildren(...rows.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]));
 
-  $("pTop").replaceChildren(...D.top[i].map(([id, score, gain]) => {
-    const li = el("li");
-    li.append(el("span", { class: "key", style: `background:${color(D.agents[id][1])};margin-right:6px;vertical-align:middle` }), document.createTextNode(D.agents[id][0] + " "), el("small", {}, `+${fmt(gain, 2)} today`), el("b", {}, fmt(score)));
-    return li;
-  }));
+  const today = dayKinds.filter(([, row]) => row[i] > 0).sort((a, b) => b[1][i] - a[1][i]);
+  $("dEvents").replaceChildren(...(today.length ? today.slice(0, 12).map(([kind, row]) => el("span", { class: "chip" }, el("b", {}, String(row[i])), " " + kind.replace(/_/g, " "))) : [el("span", { class: "muted" }, D.hasEvents ? "No public events." : "No events log for this game.")]));
+  $("dTop").replaceChildren(...D.top[i].map(([id, score, gain]) => el("li", {}, sw(agentTeam(id)), el("span", {}, agentName(id)), el("small", {}, `${signed(gain, 2)}`), el("b", {}, fmt(score)))));
 }
 
 // ---------- tables ----------
-function table(target, cols, rows, onRow) {
+function table(target, cols, rows, opts = {}) {
   const t = el("table"), head = el("tr"), body = el("tbody");
-  let sortKey = null, dir = 1;
-  cols.forEach((c) => {
-    const th = el("th", { class: c.text ? "text" : "", title: c.tip || "Sort" }, c.label);
-    th.onclick = () => { dir = sortKey === c.key ? -dir : c.text ? 1 : -1; sortKey = c.key; fill(); };
+  let sortKey = opts.sort ?? null, dir = opts.dir ?? -1, limit = opts.limit ?? Infinity;
+  const ths = cols.map((c) => {
+    const th = el("th", { class: c.t ? "t" : "", title: c.tip || "Sort" }, c.label);
+    th.onclick = () => { dir = sortKey === c.key ? -dir : c.t ? 1 : -1; sortKey = c.key; fill(); };
     head.append(th);
+    return th;
   });
+  const cmp = (a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir;
+  };
   const fill = () => {
     let rs = rows();
-    if (sortKey) rs = [...rs].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * dir);
-    body.replaceChildren(...rs.map((r) => {
-      const tr = el("tr", onRow ? { class: "click" } : {});
+    if (sortKey) rs = [...rs].sort(cmp);
+    ths.forEach((th, j) => { th.classList.toggle("sorted", cols[j].key === sortKey); th.classList.toggle("asc", dir > 0); });
+    const shown = rs.slice(0, limit);
+    body.replaceChildren(...shown.map((r) => {
+      const tr = el("tr", { class: opts.onRow ? "click" : "" });
+      if (opts.selected && opts.selected(r)) tr.classList.add("sel");
       for (const c of cols) {
-        const td = el("td", { class: c.text ? "text" : "" });
-        if (c.render) td.append(c.render(r)); else td.textContent = r[c.key];
+        const td = el("td", { class: (c.t ? "t" : "") + (c.wrap ? " wrap" : "") });
+        const v = c.render ? c.render(r) : r[c.key];
+        if (v instanceof Node) td.append(v); else td.textContent = v == null ? "–" : typeof v === "number" ? fmt(v, c.dp ?? 2) : v;
+        if (c.signed && typeof r[c.key] === "number") td.classList.add(r[c.key] > 0 ? "pos" : r[c.key] < 0 ? "neg" : "x");
         tr.append(td);
       }
-      if (onRow) tr.onclick = () => onRow(r);
+      if (opts.onRow) tr.onclick = () => opts.onRow(r);
       return tr;
     }));
+    opts.after?.(rs.length, shown.length);
   };
-  t.append(el("thead"), body); t.firstChild.append(head);
+  t.append(el("thead", {}, head), body);
   $(target).replaceChildren(t);
   fill();
-  return fill;
+  return { fill, more: (n) => { limit += n; fill(); } };
 }
-const teamCell = (k, text) => { const s = el("span", { style: "display:inline-flex;gap:7px;align-items:center" }); s.append(el("span", { class: "key", style: `background:${color(k)}` }), el("span", {}, text)); return s; };
+const inlineBar = (v, max, c = "var(--ink-3)") => el("span", { class: "bar-in", style: `width:${max > 0 ? Math.max(1, (36 * v) / max) : 0}px;background:${c}` });
 
-table("tSummary", [
+// ---------- teams ----------
+const maxOf = (key) => Math.max(...D.summary.map((r) => r[key] ?? 0));
+const tCols = [
   { key: "rank", label: "#" },
-  { key: "team", label: "Team", text: true, render: (r) => teamCell(r._k, r.team) },
-  { key: "policy", label: "Policy", text: true },
+  { key: "team", label: "Team", t: true, render: (r) => teamCell(r._k, r.team) },
+  { key: "policy", label: "Policy", t: true },
   { key: "individuals", label: "Size" },
-  { key: "score_per_individual", label: "Score/indiv", tip: "Mean game-total score per individual (ranks the teams)" },
+  { key: "score_per_individual", label: "Score / indiv", tip: "Mean game-total score per individual (ranks the teams)", render: (r) => el("span", {}, inlineBar(r.score_per_individual, maxOf("score_per_individual"), color(r._k)), fmt(r.score_per_individual, 2)) },
   { key: "total_score", label: "Total" },
   { key: "median", label: "Median" },
   { key: "stdev", label: "Std dev" },
-  { key: "accuracy_pct", label: "Accuracy %", tip: "Average of 100 × (1 − gap to the best daily gain), like chess accuracy" },
+  { key: "gini", label: "Gini", tip: "Inequality of individual scores: 0 equal, 1 one individual has everything", dp: 3 },
+  { key: "rating", label: "Rating", tip: "Final Elo-style rating from daily duels on gain", dp: 0 },
+  { key: "peak_rating", label: "Peak", dp: 0 },
+  { key: "accuracy_pct", label: "Accuracy %", tip: "Average of 100 × (1 − gap to the best daily gain)", dp: 1 },
+  { key: "h2h_pct", label: "H2H %", tip: "Share of team-pair days this team out-gained the other", dp: 1 },
   { key: "average_rank", label: "Avg rank" },
-  { key: "days_in_lead", label: "Days led" },
-  { key: "months_won", label: "Months won" },
-  { key: "survival_pct", label: "Survival %", tip: "Share of individual-days spent alive" },
-  { key: "exclusions", label: "Exclusions" },
-  { key: "harvested_per_day", label: "Harvest/day" },
-  { key: "eaten_per_day", label: "Eaten/day" },
+  { key: "best_rank", label: "Best", dp: 0 },
+  { key: "lowest_rank", label: "Lowest", tip: "Lowest rank after the first 5% of the game", dp: 0 },
+  { key: "days_in_lead", label: "Days led", dp: 0 },
+  { key: "longest_lead", label: "Longest lead", dp: 0 },
+  { key: "months_won", label: "Months won", dp: 0 },
+  { key: "volatility", label: "Volatility", tip: "Std dev of daily gain", dp: 3 },
+  { key: "survival_pct", label: "Survival %", tip: "Share of individual-days spent alive", dp: 1 },
+  { key: "final_alive_pct", label: "Alive at end %", dp: 1 },
+  { key: "exclusions", label: "Exclusions", dp: 0 },
+  D.hasBody && { key: "hungry_days", label: "Hungry days", dp: 0 },
+  D.hasBody && { key: "avg_body", label: "Avg body" },
+  { key: "harvested_per_day", label: "Harvest / day" },
+  { key: "eaten_per_day", label: "Eaten / day" },
+  { key: "eaten_per_harvested", label: "Eaten / harvested" },
   { key: "avg_food_store", label: "Avg store" },
   { key: "avg_mind", label: "Avg mind" },
+  D.hasEvents && { key: "breaches", label: "Breaches", dp: 0 },
+  D.hasEvents && { key: "sanctions", label: "Sanctions", dp: 0 },
+  D.hasEvents && { key: "carrots_given", label: "Given", dp: 0 },
+  D.hasEvents && { key: "carrots_received", label: "Received", dp: 0 },
+  D.hasEvents && { key: "proposals", label: "Proposals", dp: 0 },
+  D.hasEvents && { key: "rejected_actions", label: "Rejected", dp: 0 },
   { key: "best_daily_gain", label: "Best day" },
   { key: "worst_daily_gain", label: "Worst day" },
-  { key: "best_individual", label: "Best individual", text: true, render: (r) => document.createTextNode(`${r.best_individual} (${r.best_score})`) },
-  { key: "brilliant_days", label: "!!", tip: "Brilliant days" },
-  { key: "great_days", label: "!", tip: "Great days" },
-  { key: "best_days", label: "★", tip: "Best days" },
-  { key: "inaccuracy_days", label: "?!", tip: "Inaccuracies" },
-  { key: "mistake_days", label: "?", tip: "Mistakes" },
-  { key: "blunder_days", label: "??", tip: "Blunders" },
-  { key: "error_agent_days", label: "Errors", tip: "Individual-days where the agent's code failed" },
-], () => D.summary, (r) => focusTeam(r._k));
+  { key: "best_individual", label: "Best individual", t: true, render: (r) => `${r.best_individual} (${fmt(r.best_score)})` },
+  { key: "worst_individual", label: "Worst individual", t: true, render: (r) => `${r.worst_individual} (${fmt(r.worst_score)})` },
+  { key: "error_agent_days", label: "Errors", tip: "Individual-days where the agent's code failed", dp: 0 },
+].filter(Boolean);
+table("tSummary", tCols, () => D.summary, { onRow: (r) => focusTeam(r._k) });
 
-table("tMonthly", [
-  { key: "team", label: "Team", text: true, render: (r) => teamCell(r.k, r.team) },
-  ...D.monthly.map((m) => ({ key: "m" + m.month, label: "M" + m.month, render: (r) => { const s = el("span", {}, fmt(r["m" + m.month], 2)); if (m.winner === r.k) s.style.fontWeight = 800, s.title = "Won this month", s.textContent += " ★"; return s; } })),
-  { key: "wins", label: "Won" },
-], () => D.teams.map((t, k) => ({ k, team: t.name, wins: D.monthly.filter((m) => m.winner === k).length, ...Object.fromEntries(D.monthly.map((m) => ["m" + m.month, m.means[k]])) })));
+function sparkline(values, { w = 132, h = 26, k = 0, zero = false, fmtV = (v) => fmt(v, 2), label = "" } = {}) {
+  const lo = Math.min(...values, zero ? 0 : Infinity), hi = Math.max(...values, zero ? 0 : -Infinity);
+  const span = hi - lo || 1;
+  const x = (i) => 1 + (values.length <= 1 ? 0 : (i * (w - 2)) / (values.length - 1));
+  const y = (v) => h - 2 - ((v - lo) / span) * (h - 4);
+  const s = el("svg:svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, style: `width:${w}px` });
+  s.append(el("svg:title", {}, `${label}: ${fmtV(values[0])} → ${fmtV(values[values.length - 1])} (range ${fmtV(lo)} to ${fmtV(hi)})`));
+  if (zero && lo < 0 && hi > 0) s.append(el("svg:line", { x1: 0, x2: w, y1: y(0), y2: y(0), stroke: "var(--axis)" }));
+  s.append(el("svg:path", { d: values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(""), fill: "none", stroke: color(k), "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  s.append(el("svg:circle", { cx: x(values.length - 1), cy: y(values[values.length - 1]), r: 2, fill: color(k) }));
+  return s;
+}
+const TREND = [["mean", "Score"], ["lead", "Lead", true], ["rating", "Rating"], ["alive", "Alive %"], ["food", "Food"], D.hasBody && ["body", "Body"], ["harvested", "Harvest"], ["momentum", "Momentum", true]].filter(Boolean);
+table("tTrends", [
+  { key: "team", label: "Team", t: true, render: (r) => teamCell(r.k, r.team) },
+  ...TREND.map(([id, label, zero]) => ({ key: id, label, t: true, render: (r) => el("span", { style: "display:inline-flex;align-items:center;gap:6px" }, sparkline(D.series[id][r.k], { k: r.k, zero, label }), el("span", { class: "muted" }, fmt(D.series[id][r.k][N - 1], id === "rating" ? 0 : 1))) })),
+], () => D.summary.map((r) => ({ k: r._k, team: r.team, ...Object.fromEntries(TREND.map(([id]) => [id, D.series[id][r._k][N - 1]])) })), { onRow: (r) => focusTeam(r.k) });
 
-const refillAgents = table("tAgents", [
-  { key: "rank", label: "#" },
-  { key: "name", label: "Individual", text: true, render: (r) => teamCell(r._team, r.name) },
-  { key: "team", label: "Team", text: true },
-  { key: "score", label: "Score" },
+function matrix(target, M, { diverging, f, empty }) {
+  const order = D.summary.map((r) => r._k);
+  const max = Math.max(0, ...M.flat());
+  if (!diverging && max <= 0) { $(target).replaceChildren(el("p", { class: "empty" }, empty)); return; }
+  const t = el("table", { class: "matrix" });
+  t.append(el("tr", {}, el("th", {}), ...order.map((k) => el("th", { title: D.teams[k].name }, teamCell(k, D.teams[k].name.slice(0, 10))))));
+  for (const a of order) {
+    const tr = el("tr", {}, el("th", { class: "t" }, teamCell(a, D.teams[a].name)));
+    for (const b of order) {
+      if (a === b && diverging) { tr.append(el("td", { class: "self" }, "·")); continue; }
+      const v = M[a][b];
+      let bg, ink;
+      if (diverging) {
+        const d = Math.max(-1, Math.min(1, (v - 0.5) * 2));
+        bg = `color-mix(in oklab, ${d >= 0 ? "var(--pos)" : "var(--neg)"} ${Math.round(Math.abs(d) * 85)}%, var(--mid))`;
+        ink = Math.abs(d) > 0.55 ? "#fff" : "var(--ink)";
+      } else {
+        const s = max ? v / max : 0;
+        bg = v > 0 ? `color-mix(in oklab, var(--q6) ${Math.round(15 + s * 80)}%, var(--mid))` : "var(--sunk)";
+        ink = s > 0.55 ? "#fff" : "var(--ink)";
+      }
+      tr.append(el("td", { style: `background:${bg};color:${ink}`, title: `${D.teams[a].name} → ${D.teams[b].name}: ${f(v)}` }, f(v)));
+    }
+    t.append(tr);
+  }
+  $(target).replaceChildren(t);
+}
+matrix("h2h", D.h2h, { diverging: true, f: (v) => pct(v * 100) });
+matrix("gifts", D.giftFlow, { f: (v) => fmt(v, 0), empty: D.hasEvents ? "No food changed hands between agents." : "This game has no events log." });
+
+$("gradeBars").replaceChildren(el("table", {}, el("tbody", {}, ...D.summary.map((r) => {
+  const total = D.classes.reduce((a, c) => a + r[c + "_days"], 0) || 1;
+  const stack = el("div", { class: "stack" }, ...D.classes.filter((c) => r[c + "_days"]).map((c) => el("i", { style: `width:${(100 * r[c + "_days"]) / total}%;background:${MOVES[c].c}`, title: `${c}: ${r[c + "_days"]} days` })));
+  const counts = el("span", { class: "muted" }, D.classes.filter((c) => r[c + "_days"] && c !== "book").map((c) => `${MOVES[c].sym} ${r[c + "_days"]}`).join("   "));
+  return el("tr", {}, el("td", { class: "t", style: "width:180px" }, teamCell(r._k, r.team)), el("td", { class: "t", style: "width:50%" }, stack), el("td", { class: "t" }, counts), el("td", {}, `${r.accuracy_pct}%`));
+}))));
+
+// ---------- individuals ----------
+$("indTeam").append(el("option", { value: "" }, "All teams"), ...D.teams.map((t, k) => el("option", { value: k }, t.name)));
+const indRows = () => {
+  const q = $("find").value.trim().toLowerCase(), k = $("indTeam").value;
+  return D.individuals.filter((r) => (k === "" || r._team === +k) && (!q || r.name.toLowerCase().includes(q)));
+};
+const maxScore = Math.max(...D.individuals.map((r) => r.score));
+const agentTable = table("tAgents", [
+  { key: "rank", label: "#", dp: 0 },
+  { key: "name", label: "Individual", t: true, render: (r) => teamCell(r._team, r.name) },
+  { key: "team", label: "Team", t: true },
+  { key: "team_rank", label: "In team", dp: 0 },
+  { key: "score", label: "Score", render: (r) => el("span", {}, inlineBar(Math.max(0, r.score), maxScore, color(r._team)), fmt(r.score, 2)) },
+  { key: "vs_team", label: "vs team", signed: true, render: (r) => signed(r.vs_team, 2) },
   { key: "best_month", label: "Best month" },
   { key: "worst_month", label: "Worst month" },
   { key: "best_day", label: "Best day" },
-  { key: "survival_pct", label: "Survival %" },
-  { key: "exclusions", label: "Exclusions" },
-  { key: "harvested", label: "Harvested" },
-  { key: "eaten", label: "Eaten" },
+  { key: "survival_pct", label: "Survival %", dp: 1 },
+  { key: "exclusions", label: "Excl.", dp: 0 },
+  D.hasBody && { key: "hungry_days", label: "Hungry", dp: 0 },
+  D.hasBody && { key: "min_body", label: "Min body" },
+  { key: "harvested", label: "Harvested", dp: 0 },
+  { key: "eaten", label: "Eaten", dp: 0 },
+  { key: "avg_food", label: "Avg food" },
   { key: "avg_mind", label: "Avg mind" },
-  { key: "error_days", label: "Error days" },
-], () => { const q = $("find").value.trim().toLowerCase(); return q ? D.individuals.filter((r) => (r.name + " " + r.team).toLowerCase().includes(q)) : D.individuals; });
-$("find").oninput = refillAgents;
+  { key: "plots_used", label: "Plots", dp: 0 },
+  { key: "moves", label: "Moves", dp: 0 },
+  D.hasEvents && { key: "breaches", label: "Breaches", dp: 0 },
+  D.hasEvents && { key: "sanctions", label: "Sanctions", dp: 0 },
+  D.hasEvents && { key: "given", label: "Given", dp: 0 },
+  D.hasEvents && { key: "received", label: "Received", dp: 0 },
+  D.hasEvents && { key: "proposals", label: "Proposals", dp: 0 },
+  D.hasEvents && { key: "rejected", label: "Rejected", dp: 0 },
+  { key: "error_days", label: "Errors", dp: 0 },
+].filter(Boolean), indRows, {
+  onRow: (r) => openAgent(r.agent),
+  selected: (r) => r.agent === state.agent,
+  after: (n) => ($("indCount").textContent = `${n} of ${D.individuals.length}`),
+});
+$("find").oninput = agentTable.fill;
+$("indTeam").onchange = agentTable.fill;
 
-new ResizeObserver(() => draw()).observe(wrap);
-select(N - 1);
+function lineChart(host, lines, { h = 150, f = (v) => fmt(v, 1), title = "" } = {}) {
+  const W = host.clientWidth || 340, H = h, m = { l: 40, r: 6, t: 8, b: 20 };
+  const all = lines.flatMap((l) => l.values);
+  const ticks = niceTicks(Math.min(...all), Math.max(...all), 3), lo = ticks[0], hi = ticks[ticks.length - 1];
+  const x = (i) => m.l + (N <= 1 ? 0 : (i * (W - m.l - m.r)) / (N - 1));
+  const y = (v) => H - m.b - ((v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
+  const s = el("svg:svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": title });
+  for (const v of ticks) s.append(el("svg:line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--line)" }), el("svg:text", { x: m.l - 6, y: y(v) + 3.5, "text-anchor": "end" }, f(v)));
+  monthGrid(s, x, m.t, H - m.b, H);
+  for (const l of lines) s.append(el("svg:path", { d: l.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(""), fill: "none", stroke: l.c, "stroke-width": l.w ?? 1.75, "stroke-dasharray": l.dash || null }));
+  const cross = el("svg:line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-3)", "stroke-dasharray": "3 3", visibility: "hidden" });
+  s.append(cross);
+  const t = el("div", { class: "tip" });
+  const box = el("div", { class: "chart" }, s, t);
+  const g = { W, m };
+  box.addEventListener("pointermove", (e) => {
+    const i = indexAt(e, g, s);
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    t.replaceChildren(el("div", { class: "when" }, when(i)), ...lines.map((l) => el("div", { class: "r" }, el("span", { class: "key line", style: `background:${l.c}` }), el("span", {}, l.name), el("b", {}, f(l.values[i])))));
+    placeTip(t, box, e);
+  });
+  box.addEventListener("pointerleave", () => { t.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+  host.replaceChildren(box);
+}
+
+function openAgent(id) {
+  state.agent = id;
+  agentTable.fill();
+  const r = D.individuals.find((x) => x.agent === id), k = r._team, host = $("agentDetail");
+  const chartHost = el("div");
+  const stats = [
+    ["Rank", `#${r.rank} of ${D.individuals.length} · #${r.team_rank} in team`],
+    ["Score", `${fmt(r.score, 2)} (${signed(r.vs_team, 2)} vs team)`],
+    ["Best / worst month", `${fmt(r.best_month, 2)} / ${fmt(r.worst_month, 2)}`],
+    ["Best / worst day", `${fmt(r.best_day, 2)} / ${fmt(r.worst_day, 2)}`],
+    ["Survival", `${pct(r.survival_pct, 1)}${r.alive_at_end ? "" : " · out at the end"}`],
+    ["Exclusions", fmt(r.exclusions, 0)],
+    D.hasBody && ["Hungry days", fmt(r.hungry_days, 0)],
+    D.hasBody && ["Body (avg / min)", `${fmt(r.avg_body, 2)} / ${fmt(r.min_body, 2)}`],
+    ["Harvested / eaten", `${fmt(r.harvested, 0)} / ${fmt(r.eaten, 0)}`],
+    ["Avg food / mind", `${fmt(r.avg_food, 2)} / ${fmt(r.avg_mind, 2)}`],
+    ["Plots used / moves", `${r.plots_used} / ${r.moves}`],
+    D.hasEvents && ["Breaches", `${r.breaches} (${fmt(r.breach_carrots, 0)} carrots over quota)`],
+    D.hasEvents && ["Sanctions", fmt(r.sanctions, 0)],
+    D.hasEvents && ["Given / received", `${fmt(r.given, 0)} / ${fmt(r.received, 0)}`],
+    D.hasEvents && ["Proposals / rejected", `${r.proposals} / ${r.rejected}`],
+    r.error_days > 0 && ["Error days", fmt(r.error_days, 0)],
+  ].filter(Boolean);
+  const months = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, ...D.monthly.map((m) => el("th", {}, "M" + m.month)))), el("tbody", {}, el("tr", {}, ...r._months.map((v) => el("td", {}, fmt(v, 1))))));
+  const routine = new Set(["harvest_ranking", "harvest_order", "growth", "placement", "pledge", "funding"]);
+  const mine = D.events.log.filter((e) => (e[3] === id || e[5] === id) && !routine.has(D.events.kinds[e[2]]));
+  const evList = el("div", { class: "scroll", style: "max-height:260px" }, el("table", { class: "mini" }, el("tbody", {}, ...mine.slice(-80).reverse().map((e) => el("tr", {}, el("td", { class: "t muted" }, short(e[0])), el("td", { class: "t" }, D.events.kinds[e[2]].replace(/_/g, " ")), el("td", { class: "t wrap" }, e[7]))))));
+  const path = D.agentPlot[id];
+  const plotsSeen = new Map();
+  for (const p of path) if (p >= 0) plotsSeen.set(p, (plotsSeen.get(p) ?? 0) + 1);
+  host.replaceChildren(
+    el("div", { class: "detail-title" }, sw(k), el("h2", {}, r.name)),
+    el("div", { class: "detail-sub" }, `${r.team} · ${D.teams[k].policy || "no policy"}`),
+    chartHost,
+    el("div", { class: "grades", style: "margin:2px 0 10px" }, el("span", {}, el("span", { class: "key line", style: `background:${color(k)}` }), "this individual"), el("span", {}, el("span", { class: "key line", style: "background:var(--ink-3)" }), "team average"), el("span", {}, el("span", { class: "key line", style: "background:var(--axis)" }), "game leader")),
+    el("dl", { class: "dl" }, ...stats.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)])),
+    el("h3", {}, "Score by month"), el("div", { style: "overflow:auto" }, months),
+    plotsSeen.size ? el("h3", {}, "Days on each plot") : null,
+    plotsSeen.size ? el("div", { class: "chips" }, ...[...plotsSeen].sort((a, b) => b[1] - a[1]).map(([p, n]) => el("span", { class: "chip" }, el("b", {}, `P${p}`), ` ${n}d`))) : null,
+    D.hasEvents ? el("h3", {}, `Events (${mine.length})`) : null,
+    D.hasEvents ? (mine.length ? evList : el("p", { class: "muted" }, "No listed events.")) : null,
+  );
+  const leaderK = D.summary[0]._k;
+  lineChart(chartHost, [
+    { name: "Team average", values: D.series.mean[k], c: "var(--ink-3)", dash: "4 3", w: 1.25 },
+    leaderK !== k && { name: `${D.teams[leaderK].name} average`, values: D.series.mean[leaderK], c: "var(--axis)", w: 1.25 },
+    { name: r.name, values: D.agentCum[id], c: color(k), w: 2 },
+  ].filter(Boolean), { title: `${r.name} score over the game` });
+}
+
+// ---------- plots ----------
+const HEAT = [
+  { id: "util", label: "Stock % of capacity", v: (j, i) => (D.plots.capacity[j][i] ? (100 * D.plots.stock[j][i]) / D.plots.capacity[j][i] : null), f: (v) => pct(v), max: () => 100 },
+  { id: "stock", label: "Stock", v: (j, i) => D.plots.stock[j][i], f: (v) => fmt(v, 0) },
+  { id: "residents", label: "Residents", v: (j, i) => D.plots.residents[j][i], f: (v) => fmt(v, 0) },
+  { id: "quota", label: "Quota", v: (j, i) => D.plots.quota[j][i], f: (v) => (v == null ? "none" : fmt(v, 0)) },
+  { id: "government", label: "Governed", v: (j, i) => D.plots.government[j][i], f: (v) => (v ? "yes" : "no"), max: () => 1 },
+];
+let heatMetric = HEAT[0];
+if (D.hasPlots) {
+  for (const h of HEAT) {
+    const b = el("button", { "aria-pressed": h === heatMetric }, h.label);
+    b.onclick = () => { heatMetric = h; [...$("heatMetric").children].forEach((x) => x.setAttribute("aria-pressed", x === b)); drawHeat(); };
+    $("heatMetric").append(b);
+  }
+  $("heatScale").append("low", ...[1, 2, 3, 4, 5, 6, 7].map((q) => el("i", { style: `background:var(--q${q})` })), "high");
+}
+const ramp = (s) => `var(--q${Math.max(1, Math.min(7, 1 + Math.round(s * 6)))})`;
+let heatGeo = null;
+function drawHeat() {
+  if (!D.hasPlots || state.view !== "plots") return;
+  const P = D.plots.ids.length, host = $("heat"), s = $("heatSvg");
+  const W = Math.max(host.clientWidth, 400), m = { l: 44, r: 6, t: 6, b: 22 };
+  const rowH = Math.max(10, Math.min(22, 360 / P)), H = m.t + m.b + P * (rowH + 4);
+  const cw = (W - m.l - m.r) / N;
+  const vals = D.plots.ids.map((_, j) => D.turns.map((_, i) => heatMetric.v(j, i)));
+  const max = heatMetric.max ? heatMetric.max() : Math.max(1, ...vals.flat().filter((v) => v != null));
+  s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.style.height = "auto";
+  s.replaceChildren();
+  const g = el("svg:g");
+  D.plots.ids.forEach((id, j) => {
+    const y = m.t + j * (rowH + 4);
+    g.append(el("svg:text", { x: m.l - 8, y: y + rowH / 2 + 3.5, "text-anchor": "end" }, `P${id}`));
+    let run = null;
+    const flush = (end) => { if (run) g.append(el("svg:rect", { x: m.l + run.i * cw, y, width: Math.max(0.5, (end - run.i) * cw - (cw > 3 ? 1 : 0)), height: rowH, fill: run.c })); };
+    for (let i = 0; i <= N; i++) {
+      const v = i < N ? vals[j][i] : undefined;
+      const c = v == null ? "var(--sunk)" : ramp(v / max);
+      if (i === N || !run || run.c !== c || cw > 3) { flush(i); run = i < N ? { i, c } : null; }
+    }
+    D.plots.blighted[j].forEach((b, i) => { if (b) g.append(el("svg:rect", { x: m.l + i * cw, y: y + rowH + 1, width: Math.max(2, cw - 1), height: 2.5, fill: "var(--down)" })); });
+  });
+  monthGrid(g, (i) => m.l + i * cw, m.t, H - m.b, H);
+  const cross = el("svg:rect", { y: m.t - 2, height: H - m.t - m.b + 2, width: Math.max(1, cw), fill: "none", stroke: "var(--ink)", visibility: "hidden" });
+  s.append(g, cross);
+  heatGeo = { m, cw, rowH, P, cross, vals };
+}
+$("heat").addEventListener("pointermove", (e) => {
+  if (!heatGeo) return;
+  const { m, cw, rowH, P, cross, vals } = heatGeo, s = $("heatSvg"), r = s.getBoundingClientRect();
+  if (!r.width) return;
+  const W = +s.getAttribute("viewBox").split(" ")[2], sc = W / r.width;
+  const px = (e.clientX - r.left) * sc, py = (e.clientY - r.top) * sc;
+  const i = Math.floor((px - m.l) / cw), j = Math.floor((py - m.t) / (rowH + 4));
+  if (i < 0 || i >= N || j < 0 || j >= P) { $("heatTip").style.display = "none"; cross.setAttribute("visibility", "hidden"); return; }
+  cross.setAttribute("x", m.l + i * cw); cross.setAttribute("visibility", "visible");
+  const id = D.plots.ids[j];
+  const occ = D.agentPlot.map((p, a) => (p && p[i] === id ? agentTeam(a) : null)).filter((k) => k != null);
+  const byTeam = D.teams.map((_, k) => occ.filter((x) => x === k).length);
+  const q = D.plots.quota[j][i];
+  $("heatTip").replaceChildren(...[
+    el("div", { class: "when" }, `Plot ${id} · ${when(i)}`),
+    el("div", { class: "r" }, el("span", {}, heatMetric.label), el("b", {}, heatMetric.f(vals[j][i]))),
+    el("div", { class: "r" }, el("span", {}, "Stock / capacity"), el("b", {}, `${fmt(D.plots.stock[j][i], 0)} / ${fmt(D.plots.capacity[j][i], 0)}`)),
+    el("div", { class: "r" }, el("span", {}, "Government · quota"), el("b", {}, `${D.plots.government[j][i] ? "yes" : "no"} · ${q == null ? "none" : q}`)),
+    D.plots.blighted[j][i] ? el("div", { class: "r" }, el("span", {}, "Blight struck"), el("b", {}, "yes")) : null,
+    ...byTeam.map((n, k) => (n ? el("div", { class: "r" }, sw(k), el("span", {}, D.teams[k].name), el("b", {}, String(n))) : null)),
+  ].filter(Boolean));
+  placeTip($("heatTip"), $("heat"), e);
+});
+$("heat").addEventListener("pointerleave", () => { $("heatTip").style.display = "none"; heatGeo?.cross.setAttribute("visibility", "hidden"); });
+$("heat").addEventListener("click", (e) => {
+  if (!heatGeo) return;
+  const s = $("heatSvg"), r = s.getBoundingClientRect(), W = +s.getAttribute("viewBox").split(" ")[2];
+  const i = Math.floor(((e.clientX - r.left) * (W / r.width) - heatGeo.m.l) / heatGeo.cw);
+  if (i >= 0 && i < N) select(i);
+});
+if (D.hasPlots) {
+  table("tPlots", [
+    { key: "plot", label: "Plot", t: true, render: (r) => `P${r.plot}` },
+    { key: "avg_stock", label: "Avg stock" },
+    { key: "min_stock", label: "Min stock", dp: 0 },
+    { key: "avg_capacity", label: "Avg capacity" },
+    { key: "utilisation_pct", label: "Stock % cap.", render: (r) => el("span", {}, inlineBar(r.utilisation_pct, 100, "var(--q5)"), pct(r.utilisation_pct, 1)) },
+    { key: "empty_days", label: "Empty days", dp: 0 },
+    { key: "avg_residents", label: "Avg residents", dp: 1 },
+    { key: "governed_days", label: "Governed days", dp: 0 },
+    { key: "quota_days", label: "Quota days", dp: 0 },
+    { key: "blights", label: "Blights", dp: 0 },
+    { key: "rescues", label: "Rescued", dp: 0 },
+    { key: "failures", label: "Failed", dp: 0 },
+    { key: "breaches", label: "Breaches", dp: 0 },
+    { key: "main_team", label: "Main team", t: true, render: (r) => (r._main >= 0 ? teamCell(r._main, `${r.main_team} (${pct(r.main_team_share_pct)})`) : "–") },
+  ], () => D.plotSummary, { sort: "plot", dir: 1 });
+}
+
+// ---------- events ----------
+if (D.hasEvents) {
+  $("evNote").textContent = `${D.totals.events.toLocaleString()} events. ${D.events.note || ""}`;
+  const kindRows = D.events.kinds.map((kind, j) => {
+    const row = D.events.byDay[j];
+    const peak = row.indexOf(Math.max(...row));
+    return { kind, j, total: D.events.totals[j], per_day: D.events.totals[j] / N, peak: row[peak], peak_i: peak, first: row.findIndex((v) => v > 0), days: row.filter((v) => v > 0).length };
+  });
+  const bars = (row) => {
+    const w = 260, h = 22, max = Math.max(...row) || 1, bw = w / N;
+    const s = el("svg:svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, style: `width:${w}px` });
+    row.forEach((v, i) => { if (v) s.append(el("svg:rect", { x: i * bw, y: h - (h * v) / max, width: Math.max(0.8, bw - (bw > 3 ? 1 : 0)), height: (h * v) / max, fill: "var(--q5)" })); });
+    return s;
+  };
+  table("tKinds", [
+    { key: "kind", label: "Kind", t: true, render: (r) => r.kind.replace(/_/g, " ") },
+    { key: "total", label: "Total", dp: 0 },
+    { key: "per_day", label: "Per day", dp: 2 },
+    { key: "days", label: "Days seen", dp: 0 },
+    { key: "first", label: "First", t: true, render: (r) => short(r.first) },
+    { key: "peak", label: "Peak", t: true, render: (r) => `${r.peak} on ${short(r.peak_i)}` },
+    { key: "spark", label: "Over the game", t: true, render: (r) => bars(D.events.byDay[r.j]) },
+  ], () => kindRows, { sort: "total", onRow: (r) => { $("logKind").value = r.j; logTable.fill(); $("tLog").scrollIntoView({ behavior: "smooth", block: "start" }); } });
+
+  $("logKind").append(el("option", { value: "" }, "All kinds"), ...D.events.kinds.map((k, j) => el("option", { value: j }, k.replace(/_/g, " "))));
+  $("logTeam").append(el("option", { value: "" }, "All teams"), ...D.teams.map((t, k) => el("option", { value: k }, t.name)));
+  const logRows = D.events.log.map((e, n) => ({ n, i: e[0], phase: e[1], j: e[2], kind: D.events.kinds[e[2]], actor: e[3], plot: e[4], target: e[5], amount: e[6], message: e[7], actorName: agentName(e[3]), targetName: agentName(e[5]), team: agentTeam(e[3]) }));
+  const filtered = () => {
+    const kj = $("logKind").value, tk = $("logTeam").value, q = $("logFind").value.trim().toLowerCase();
+    return logRows.filter((r) => (kj === "" || r.j === +kj) && (tk === "" || r.team === +tk || agentTeam(r.target) === +tk) && (!q || (r.message + " " + r.actorName + " " + r.targetName).toLowerCase().includes(q)));
+  };
+  var logTable = table("tLog", [
+    { key: "i", label: "Day", t: true, render: (r) => short(r.i) },
+    { key: "phase", label: "Phase", t: true },
+    { key: "kind", label: "Kind", t: true, render: (r) => r.kind.replace(/_/g, " ") },
+    { key: "actorName", label: "Actor", t: true, render: (r) => (r.actor >= 0 ? teamCell(r.team, r.actorName) : "–") },
+    { key: "plot", label: "Plot", t: true, render: (r) => (r.plot >= 0 ? `P${r.plot}` : "–") },
+    { key: "targetName", label: "Target", t: true, render: (r) => (r.target >= 0 ? teamCell(agentTeam(r.target), r.targetName) : "–") },
+    { key: "amount", label: "Amount", render: (r) => (r.amount ? fmt(r.amount, 2) : "") },
+    { key: "message", label: "Message", t: true, wrap: true },
+  ], filtered, {
+    sort: "n", limit: 400, onRow: (r) => select(r.i),
+    after: (n, shown) => { $("logCount").textContent = `${n.toLocaleString()} match${n === 1 ? "" : "es"}${shown < n ? `, showing ${shown}` : ""}`; $("logMore").hidden = shown >= n; },
+  });
+  for (const id of ["logKind", "logTeam"]) $(id).onchange = logTable.fill;
+  $("logFind").oninput = logTable.fill;
+  $("logMore").onclick = () => logTable.more(400);
+}
+
+// ---------- months ----------
+table("tMonthly", [
+  { key: "team", label: "Team", t: true, render: (r) => teamCell(r.k, r.team) },
+  ...D.monthly.map((m) => ({ key: "m" + m.month, label: "M" + m.month, render: (r) => { const s = el("span", {}, fmt(r["m" + m.month], 2)); if (m.winner === r.k) { s.style.fontWeight = 800; s.title = "Won this month"; } return s; } })),
+  { key: "avg", label: "Mean", dp: 2 },
+  { key: "wins", label: "Won", dp: 0 },
+], () => D.summary.map((s) => s._k).map((k) => ({ k, team: D.teams[k].name, wins: D.monthly.filter((m) => m.winner === k).length, avg: sumArr(D.monthly.map((m) => m.means[k])) / D.monthly.length, ...Object.fromEntries(D.monthly.map((m) => ["m" + m.month, m.means[k]])) })), { sort: "avg" });
+
+function drawMonths() {
+  if (state.view !== "months") return;
+  const host = $("monthChart"), s = $("monthSvg"), M = D.monthly.length;
+  const W = host.clientWidth || 800, H = 260, m = { l: 52, r: 8, t: 10, b: 24 };
+  const margins = D.monthly.map((mo) => { const f = sumArr(mo.means) / T; return mo.means.map((v) => v - f); });
+  const ticks = niceTicks(Math.min(0, ...margins.flat()), Math.max(0, ...margins.flat()), 4), lo = ticks[0], hi = ticks[ticks.length - 1];
+  const y = (v) => H - m.b - ((v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
+  const gw = (W - m.l - m.r) / M, bw = Math.max(2, Math.min(28, (gw - 10) / T - 2));
+  s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.setAttribute("height", H);
+  s.replaceChildren();
+  for (const v of ticks) s.append(el("svg:line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--axis)" : "var(--line)" }), el("svg:text", { x: m.l - 8, y: y(v) + 3.5, "text-anchor": "end" }, signed(v)));
+  margins.forEach((row, mi) => {
+    const x0 = m.l + mi * gw + (gw - T * (bw + 2)) / 2;
+    s.append(el("svg:text", { x: m.l + mi * gw + gw / 2, y: H - 6, "text-anchor": "middle" }, "M" + D.monthly[mi].month));
+    row.forEach((v, k) => {
+      const top = y(Math.max(0, v)), h = Math.max(1, Math.abs(y(v) - y(0)));
+      s.append(el("svg:rect", { x: x0 + k * (bw + 2), y: top, width: bw, height: h, rx: Math.min(2, bw / 4), fill: color(k), "data-m": mi, "data-k": k }));
+    });
+  });
+  host.onpointermove = (e) => {
+    const mi = Math.max(0, Math.min(M - 1, Math.floor(((e.clientX - s.getBoundingClientRect().left) * (W / s.getBoundingClientRect().width) - m.l) / gw)));
+    const mo = D.monthly[mi];
+    $("monthTip").replaceChildren(el("div", { class: "when" }, `Month ${mo.month} · winner ${D.teams[mo.winner].name}`), ...D.teams.map((_, k) => k).sort((a, b) => mo.means[b] - mo.means[a]).map((k) => el("div", { class: "r" }, sw(k), el("span", {}, D.teams[k].name), el("b", {}, `${fmt(mo.means[k], 2)} (${signed(margins[mi][k], 2)})`))));
+    placeTip($("monthTip"), host, e);
+  };
+  host.onpointerleave = () => ($("monthTip").style.display = "none");
+}
+
+// ---------- boot ----------
+function redrawAll() { draw(); drawHeat(); drawMonths(); if (state.agent != null) openAgent(state.agent); }
+let rt = 0, lastW = 0;
+new ResizeObserver(([e]) => {
+  const w = Math.round(e.contentRect.width);
+  if (w === lastW) return;
+  lastW = w; cancelAnimationFrame(rt); rt = requestAnimationFrame(redrawAll);
+}).observe(document.querySelector("main"));
+const viewFromHash = () => { const h = location.hash.slice(1); return VIEWS.some(([id, , ok = true]) => id === h && ok) ? h : "overview"; };
+window.addEventListener("hashchange", () => { if (viewFromHash() !== state.view) show(viewFromHash()); });
+show(viewFromHash());
+state.sel = N - 1; $("slider").value = N - 1;
+dayPanel(); draw();
 </script>
 </body>
 </html>
