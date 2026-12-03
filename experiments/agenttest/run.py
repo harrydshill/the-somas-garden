@@ -36,6 +36,20 @@ def load_sources(entry, helpers):
     return payload
 
 
+def team_name(directory, taken):
+    """The name in team.json, or the folder's name, made unique."""
+    name = directory.name
+    try:
+        name = json.loads((directory / "team.json").read_text("utf-8")).get("name") or name
+    except (OSError, ValueError, AttributeError):
+        pass
+    name = str(name)[:60]
+    unique, n = name, 2
+    while unique in taken:
+        unique, n = f"{name} {n}", n + 1
+    return unique
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -43,19 +57,30 @@ def main():
                         help="team directory with agent.go and its Go helpers")
     source.add_argument("--agent-file", type=Path, action="append",
                         help="entry source implementing Decide; repeat for helpers")
+    source.add_argument("--league", type=Path, nargs="+", metavar="DIR",
+                        help="two or more team directories to play against each other")
     parser.add_argument("args", nargs=argparse.REMAINDER,
                         help="experiment flags after --")
     options = parser.parse_args()
-    if options.strategy_dir is not None:
-        directory = options.strategy_dir
+    def load_directory(directory):
         if directory.is_symlink() or not directory.is_dir():
             parser.error(f"expected a team directory: {directory}")
         entry = directory / "agent.go"
-        helpers = [path for path in directory.glob("*.go") if path != entry]
-    else:
-        entry, *helpers = options.agent_file
+        return load_sources(entry, [path for path in directory.glob("*.go") if path != entry])
+
     try:
-        payload = load_sources(entry, helpers)
+        if options.league is not None:
+            teams = []
+            for directory in options.league:
+                team = load_directory(directory)
+                team["name"] = team_name(directory, {t["name"] for t in teams})
+                teams.append(team)
+            payload = {"teams": teams}
+        elif options.strategy_dir is not None:
+            payload = load_directory(options.strategy_dir)
+        else:
+            entry, *helpers = options.agent_file
+            payload = load_sources(entry, helpers)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

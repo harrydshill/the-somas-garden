@@ -50,6 +50,10 @@ Every run also writes `<name>-report.html`: one self-contained file (data and im
 - **Rating over the run.** Each team starts at 1200. Every day each pair of teams plays a duel on that day's score gain, scaled by the margin, and each world ends with a game on final score. Ratings carry across worlds. Press play or drag the slider to replay the run; the leaderboard, game review and head-to-head follow the chosen day.
 - **Game review.** Each team-day is graded with the same rules as `analytics/analyse.mjs` (brilliant to blunder), with accuracy, totals of breaches, sanctions, carrots given, hungry agent-days, blight exposure and deaths, and key moments with their causes.
 - **Head to head** against each opponent, **decision speed** per phase against the time budget, and a card per world.
+- **Seeds to confirm** estimates how many worlds a gap of the observed size and spread needs to become significant.
+- **Plot health** charts every field's stock and blight, and the **day inspector** lists what happened on each plot on the chosen day. Click a key moment to go to its day.
+- **Where the score comes from** splits each team's score into meals before month end, month-end eating and thinking. The parts add up exactly.
+- **What each team did** counts harvests, votes, proposals, sanctions, gifts, starvation and plot failures.
 - A warning banner when decisions were skipped for the time limit.
 
 Pass `-report=false` to skip the report. The data behind it is saved as `<name>-report.json`.
@@ -69,3 +73,41 @@ The new report gains a comparison panel: score difference per world, paired by s
 ### Per-day logs
 
 `-turn-logs <folder>` also writes the `analytics/turnlog` CSVs (`agents.csv`, `turns.csv`, `plots.csv`, `events.csv`) for every world into `<folder>/settingNN-seedS/`. They work with `node analytics/analyse.mjs <folder>/settingNN-seedS`.
+
+## Strategy Lab
+
+```sh
+go run ./cmd/lab                                  # http://127.0.0.1:8810
+go run ./cmd/lab -dir path/to/another/strategy    # list more folders (repeatable)
+```
+
+The Lab is a local page over this tester. Choose or upload a strategy, change its settings, opponents and conditions, and run it. Runs wait in a queue and play one at a time, so they cannot slow each other past the decision limit. Past runs, uploads and reports stay in `.local/lab`. **Runs** compares any two, **Versions** charts a strategy's score under identical conditions, and **League** plays several teams together and can replay when their source changes on this computer. The Lab listens on this computer only and refuses requests from other sites, because it compiles and runs the strategies it is given.
+
+## Strategy parameters
+
+Mark a constant or variable to make it adjustable, keeping the declaration on one line:
+
+```go
+const (
+	shareMode   = "need" // lab:param options=need,top3 help=who receives surplus
+	rescueTrust = 0.05   // lab:param min=0 max=0.5
+)
+```
+
+`-param rescueTrust=0.1` sets a value and `-param-sweep shareMode=all -param-sweep rescueTrust=0:0.2:0.05` tries every combination. A configuration file can use `agentParameters`. The tester writes values into its own copy of the source before compiling, so the folder and the game do not change. Sweeps add a **Best settings** heatmap to the report. The best of many cells is partly luck; confirm it on new seeds.
+
+## Stress tests
+
+`-stress all`, or a list such as `-stress normal,heavy-blight`, runs the strategy under several conditions: `normal`, `heavy-blight`, `scarcity`, `slow-growth`, `crowding` and `greedy-opponents`. An explicit `-sweep` of the same setting takes precedence.
+
+## Retries
+
+With `-allow-timeouts`, a world in which decisions were skipped is replayed from the same seed (`-retries`, default 1) and the attempt with the fewest skips is kept. Scores play no part in the choice.
+
+## League
+
+```sh
+python3 experiments/agenttest/run.py --league teams/group-4 teams/group-5 -- -seeds 12
+```
+
+Every folder plays in the same worlds. Built-in teams join only if named with `-opponents`.

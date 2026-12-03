@@ -4,6 +4,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -30,16 +32,51 @@ func run(args []string, input io.Reader) error {
 		return err
 	}
 
-	// Parse experiment options first. Import once, then start a fresh strategy
-	// worker for each world so independent seeds share only the compiled binary.
-	var attach func(*society.World) (func(), error)
-	return agenttest.Run(func(world *society.World) (func(), error) {
+	data, err := io.ReadAll(input)
+	if err != nil {
+		return err
+	}
+	var league struct {
+		Teams []json.RawMessage `json:"teams"`
+	}
+	if err := json.Unmarshal(data, &league); err == nil && len(league.Teams) > 0 {
+		return runLeague(league.Teams, args)
+	}
+
+	// The source is read now so its declared parameters can be listed and
+	// checked. It is compiled when a world first needs it, once per set of
+	// parameter values; each world then starts a fresh strategy worker.
+	strategy, err := agenttest.ReadStrategy(bytes.NewReader(data), func(source io.Reader) (agenttest.Attach, error) {
+		attach, err := handler.ImportExperimentStrategy(source)
+		return agenttest.Attach(attach), err
+	})
+	if err != nil {
+		return err
+	}
+	return agenttest.RunStrategy(strategy, args)
+}
+
+// runLeague plays several submitted strategies in the same worlds.
+func runLeague(teams []json.RawMessage, args []string) error {
+	names := make([]string, len(teams))
+	inputs := make([]io.Reader, len(teams))
+	for i, team := range teams {
+		var header struct {
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(team, &header); err != nil {
+			return fmt.Errorf("team %d: %w", i+1, err)
+		}
+		names[i], inputs[i] = header.Name, bytes.NewReader(team)
+	}
+	var attach agenttest.Attach
+	return agenttest.RunLeague(names, func(world *society.World) (func(), error) {
 		if attach == nil {
-			var err error
-			attach, err = handler.ImportExperimentStrategy(input)
+			compiled, err := handler.ImportExperimentTeams(inputs)
 			if err != nil {
 				return nil, err
 			}
+			attach = compiled
 		}
 		return attach(world)
 	}, args)
