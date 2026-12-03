@@ -16,6 +16,8 @@ Headless runs log with `go run ./cmd/society -turn-log analytics/logs/<name>`. S
 ## Report
 
 ```sh
+go run ./cmd/society -turn-log analytics/logs/my-game   # play a headless game
+npm run analyse                           # newest game (same as node analytics/analyse.mjs)
 node analytics/analyse.mjs                # newest game
 node analytics/analyse.mjs analytics/logs/<game>
 node analytics/analyse.mjs <game> --json  # also write data.json
@@ -56,7 +58,9 @@ Other measures:
 - **Hungry days**: individual-days on which the body reserve fell.
 - **Volatility**: the standard deviation of a team's daily gain.
 
-The analysis lives in `analytics/core.mjs`, which has no Node dependencies, so it can also run in a browser. `analyse.mjs` is the command-line wrapper.
+The analysis lives in `analytics/core.mjs`, which has no Node dependencies, so it can also run in a browser. `analyse.mjs` is the command-line wrapper. `test/analytics.test.mjs` covers the calculations and, when Go is available, plays a short headless game and checks the report it produces.
+
+Team colours follow a fixed order. Past three teams, colour alone can't keep every pair apart, so teams 4–6 are also drawn dashed and teams 7+ dotted, and lines carry their team's name at the right edge.
 
 ## Agent test bench report
 

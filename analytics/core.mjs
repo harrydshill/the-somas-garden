@@ -26,7 +26,12 @@ export const CLASSES = [
 ];
 
 // Event kinds grouped by what they mean for a team.
-const REJECTED = new Set(["rejected", "proposal_rejected", "vote_rejected", "order_rejected"]);
+const REJECTED = new Set([
+  "rejected",
+  "proposal_rejected",
+  "vote_rejected",
+  "order_rejected",
+]);
 const GIVING = new Set(["gift", "donation"]);
 // Frequent bookkeeping events: counted, but left out of a long event log.
 const NOISY = new Set([
@@ -37,7 +42,7 @@ const NOISY = new Set([
   "pledge",
   "funding",
 ]);
-const LOG_LIMIT = 6000;
+const LOG_LIMIT = 25000;
 const MOMENTUM_DAYS = 7;
 const RATING_START = 1200;
 
@@ -78,7 +83,13 @@ export function parseCSV(text) {
   return body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
 }
 
-export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", game = "game" }) {
+export function analyse({
+  agentsCSV,
+  turnsCSV,
+  plotsCSV = "",
+  eventsCSV = "",
+  game = "game",
+}) {
   // ---------- agents and teams ----------
   const agents = [];
   for (const r of parseCSV(agentsCSV)) {
@@ -114,7 +125,8 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
   const byTurn = new Map();
   for (const r of parseCSV(turnsCSV)) {
     const turn = +r.turn;
-    if (!byTurn.has(turn)) byTurn.set(turn, { month: +r.month, day: +r.day, rows: new Map() });
+    if (!byTurn.has(turn))
+      byTurn.set(turn, { month: +r.month, day: +r.day, rows: new Map() });
     byTurn.get(turn).rows.set(+r.agent, {
       plot: +r.plot,
       alive: r.alive === "1",
@@ -132,7 +144,9 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
   if (!turnKeys.length) throw new Error("turns.csv has no rows yet.");
   const N = turnKeys.length;
   const turnPos = new Map(turnKeys.map((k, i) => [k, i]));
-  const hasBody = [...byTurn.values()].some((t) => [...t.rows.values()].some((r) => !isNaN(r.body)));
+  const hasBody = [...byTurn.values()].some((t) =>
+    [...t.rows.values()].some((r) => !isNaN(r.body)),
+  );
 
   // ---------- events (bucketed by day so the turn loop can use them) ----------
   const evRows = parseCSV(eventsCSV)
@@ -170,6 +184,7 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
     bodyDays: 0,
     minBody: Infinity,
     prevBody: NaN,
+    prevAlive: false,
     hungryDays: 0,
     days: 0,
     alive: true,
@@ -285,11 +300,13 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
           s.bodySum += r.body;
           s.bodyDays++;
           s.minBody = Math.min(s.minBody, r.body);
-          hungry = r.alive && !isNaN(s.prevBody) && r.body < s.prevBody - 1e-9;
+          // A falling reserve is hunger, including the drop to zero that excludes the agent.
+          hungry = s.prevAlive && !isNaN(s.prevBody) && r.body < s.prevBody - 1e-9;
           s.prevBody = r.body;
           x.body += r.body;
           x.bodyN++;
         }
+        s.prevAlive = r.alive;
         if (hungry) s.hungryDays++;
         x.hungry += hungry ? 1 : 0;
         x.alive += r.alive ? 1 : 0;
@@ -329,7 +346,9 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
       S.momentum[k][i] = m / (i - from + 1);
     });
     const field = S.mean.reduce((a, s) => a + s[i], 0) / T;
-    const order = teams.map((_, k) => k).sort((a, b) => S.mean[b][i] - S.mean[a][i] || a - b);
+    const order = teams
+      .map((_, k) => k)
+      .sort((a, b) => S.mean[b][i] - S.mean[a][i] || a - b);
     order.forEach((k, r) => {
       S.rank[k][i] = r + 1;
       S.lead[k][i] = S.mean[k][i] - field;
@@ -377,7 +396,8 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
       }
       delta.forEach((d, k) => (rating[k] += d));
     } else {
-      for (let a = 0; a < T; a++) for (let b = 0; b < T; b++) if (a !== b) h2hWins[a][b] += 0.5;
+      for (let a = 0; a < T; a++)
+        for (let b = 0; b < T; b++) if (a !== b) h2hWins[a][b] += 0.5;
     }
     teams.forEach((_, k) => (S.rating[k][i] = rating[k]));
 
@@ -416,12 +436,15 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
   // ---------- summaries ----------
   const months = [...new Set(turns.map((t) => t.m))];
   const last = N - 1;
-  const finalOrder = teams.map((_, k) => k).sort((a, b) => S.rank[a][last] - S.rank[b][last]);
+  const finalOrder = teams
+    .map((_, k) => k)
+    .sort((a, b) => S.rank[a][last] - S.rank[b][last]);
   const sumOf = (k, key) => S[key][k].reduce((a, v) => a + v, 0);
 
   const monthly = months.map((m) => {
     const means = teams.map(
-      (t) => t.members.reduce((a, id) => a + (st[id].months[m] ?? 0), 0) / t.members.length,
+      (t) =>
+        t.members.reduce((a, id) => a + (st[id].months[m] ?? 0), 0) / t.members.length,
     );
     return { month: m, means, winner: means.indexOf(Math.max(...means)) };
   });
@@ -430,8 +453,14 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
     const t = teams[k];
     const scores = t.members.map((id) => st[id].cum).sort((a, b) => a - b);
     const mean = avg(scores);
-    const bestId = t.members.reduce((a, id) => (st[id].cum > st[a].cum ? id : a), t.members[0]);
-    const worstId = t.members.reduce((a, id) => (st[id].cum < st[a].cum ? id : a), t.members[0]);
+    const bestId = t.members.reduce(
+      (a, id) => (st[id].cum > st[a].cum ? id : a),
+      t.members[0],
+    );
+    const worstId = t.members.reduce(
+      (a, id) => (st[id].cum < st[a].cum ? id : a),
+      t.members[0],
+    );
     const days = t.members.reduce((a, id) => a + st[id].days, 0) || 1;
     const bodyDays = t.members.reduce((a, id) => a + st[id].bodyDays, 0);
     const harvested = t.members.reduce((a, id) => a + st[id].harvested, 0);
@@ -472,13 +501,21 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
       days_in_lead: S.rank[k].filter((r) => r === 1).length,
       longest_lead: longest,
       months_won: monthly.filter((m) => m.winner === k).length,
-      h2h_pct: T > 1 ? round((100 * h2hWins[k].reduce((a, v) => a + v, 0)) / (N * (T - 1)), 1) : 100,
+      h2h_pct:
+        T > 1
+          ? round((100 * h2hWins[k].reduce((a, v) => a + v, 0)) / (N * (T - 1)), 1)
+          : 100,
       volatility: round(Math.sqrt(avg(gains.map((v) => (v - gMean) ** 2))), 3),
-      survival_pct: round((100 * t.members.reduce((a, id) => a + st[id].aliveDays, 0)) / days, 1),
+      survival_pct: round(
+        (100 * t.members.reduce((a, id) => a + st[id].aliveDays, 0)) / days,
+        1,
+      ),
       final_alive_pct: round(S.alive[k][last], 1),
       exclusions: t.members.reduce((a, id) => a + st[id].excl, 0),
       hungry_days: sumOf(k, "hungry"),
-      avg_body: bodyDays ? round(t.members.reduce((a, id) => a + st[id].bodySum, 0) / bodyDays) : null,
+      avg_body: bodyDays
+        ? round(t.members.reduce((a, id) => a + st[id].bodySum, 0) / bodyDays)
+        : null,
       harvested_per_day: round(harvested / days),
       eaten_per_day: round(eaten / days),
       eaten_per_harvested: harvested ? round(eaten / harvested) : 0,
@@ -586,7 +623,9 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
     const days = plots.stock[j].filter((v) => v !== null).length || 1;
     const vals = (arr) => arr.filter((v) => v !== null);
     const util = plots.stock[j]
-      .map((v, i) => (v !== null && plots.capacity[j][i] ? v / plots.capacity[j][i] : null))
+      .map((v, i) =>
+        v !== null && plots.capacity[j][i] ? v / plots.capacity[j][i] : null,
+      )
       .filter((v) => v !== null);
     const occ = occupancy[j];
     const occTotal = occ.reduce((a, v) => a + v, 0);
@@ -621,7 +660,8 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
   let logNote = "";
   if (logRows.length > LOG_LIMIT) {
     logRows = logRows.filter((e) => !NOISY.has(e.kind));
-    logNote = "Routine bookkeeping events (rankings, growth, placement, pledges) are counted but not listed.";
+    logNote =
+      "Routine bookkeeping events (rankings, growth, placement, pledges) are counted but not listed.";
   }
   if (logRows.length > LOG_LIMIT) {
     logNote += ` Showing the last ${LOG_LIMIT.toLocaleString("en")} of ${logRows.length.toLocaleString("en")} events.`;
@@ -631,37 +671,97 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
     kinds,
     totals: kinds.map((k) => total(kindCount.get(k))),
     byDay: kinds.map((k) => kindCount.get(k)),
-    log: logRows.map((e) => [e.i, e.phase, kindPos.get(e.kind), e.actor, e.plot, e.target, round(e.amount), e.message]),
+    log: logRows.map((e) => [
+      e.i,
+      e.phase,
+      kindPos.get(e.kind),
+      e.actor,
+      e.plot,
+      e.target,
+      round(e.amount),
+      e.message,
+    ]),
     note: logNote.trim(),
     count: evRows.length,
   };
 
   // ---------- key moments ----------
   const moments = [];
-  for (const { i, k } of leadChanges) moments.push({ i, k, type: "lead", text: `${teams[k].name} take the lead` });
+  for (const { i, k } of leadChanges)
+    moments.push({ i, k, type: "lead", text: `${teams[k].name} take the lead` });
   const teamDays = [];
   teams.forEach((_, k) => S.gain[k].forEach((g, i) => teamDays.push({ k, i, g })));
   teamDays.sort((a, b) => b.g - a.g);
   for (const d of teamDays.slice(0, 3)) {
-    if (d.g > 0) moments.push({ i: d.i, k: d.k, type: "surge", text: `${teams[d.k].name} gain ${fmtNum(d.g)} per individual, one of the best days of the game` });
+    if (d.g > 0)
+      moments.push({
+        i: d.i,
+        k: d.k,
+        type: "surge",
+        text: `${teams[d.k].name} gain ${fmtNum(d.g)} per individual, one of the best days of the game`,
+      });
   }
   for (const e of evRows) {
-    if (e.kind === "plot_failed") moments.push({ i: e.i, k: -1, type: "failure", text: `Plot ${e.plot} failed: ${e.message}` });
-    else if (e.kind === "dissolution") moments.push({ i: e.i, k: -1, type: "politics", text: `Plot ${e.plot}'s government dissolved` });
+    if (e.kind === "plot_failed")
+      moments.push({
+        i: e.i,
+        k: -1,
+        type: "failure",
+        text: `Plot ${e.plot} failed: ${e.message}`,
+      });
+    else if (e.kind === "dissolution")
+      moments.push({
+        i: e.i,
+        k: -1,
+        type: "politics",
+        text: `Plot ${e.plot}'s government dissolved`,
+      });
   }
   const blightDays = new Map();
-  for (const e of evRows) if (e.kind === "blight") blightDays.set(e.i, (blightDays.get(e.i) ?? 0) + 1);
-  for (const [i, n] of blightDays) moments.push({ i, k: -1, type: "blight", text: `Blight hits ${n} plot${n > 1 ? "s" : ""}` });
+  for (const e of evRows)
+    if (e.kind === "blight") blightDays.set(e.i, (blightDays.get(e.i) ?? 0) + 1);
+  // Every blight is a moment in a quiet game; in a busy one only days that hit several plots.
+  const blightFloor = blightDays.size > 12 ? 2 : 1;
+  for (const [i, n] of blightDays) {
+    if (n >= blightFloor)
+      moments.push({
+        i,
+        k: -1,
+        type: "blight",
+        text: `Blight hits ${n} plot${n > 1 ? "s" : ""}`,
+      });
+  }
   const agentCount = agentSummary.length;
   for (let i = 1; i < N; i++) {
+    const losses = [];
     teams.forEach((t, k) => {
-      const drop = ((S.alive[k][i - 1] - S.alive[k][i]) * t.members.length) / 100;
-      if (drop >= Math.max(2, t.members.length * 0.2)) {
-        moments.push({ i, k, type: "loss", text: `${t.name} lose ${Math.round(drop)} individuals in one day` });
-      }
+      const drop = Math.round(
+        ((S.alive[k][i - 1] - S.alive[k][i]) * t.members.length) / 100,
+      );
+      if (drop >= Math.max(2, t.members.length * 0.2)) losses.push({ k, drop });
     });
     const ex = kindCount.get("excluded")?.[i] ?? 0;
-    if (ex >= Math.max(3, agentCount * 0.1)) moments.push({ i, k: -1, type: "loss", text: `${ex} individuals excluded in one day` });
+    if (losses.length) {
+      losses.sort((a, b) => b.drop - a.drop);
+      const list = losses.map((l) => `${teams[l.k].name} ${l.drop}`).join(", ");
+      const text =
+        losses.length === 1
+          ? `${teams[losses[0].k].name} lose ${losses[0].drop} individuals in one day`
+          : `Mass losses: ${list}`;
+      moments.push({
+        i,
+        k: losses.length === 1 ? losses[0].k : -1,
+        type: "loss",
+        text: ex ? `${text} (${ex} excluded)` : text,
+      });
+    } else if (ex >= Math.max(3, agentCount * 0.1)) {
+      moments.push({
+        i,
+        k: -1,
+        type: "loss",
+        text: `${ex} individuals excluded in one day`,
+      });
+    }
   }
   moments.sort((a, b) => a.i - b.i);
 
@@ -670,43 +770,100 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
   const sum = (key) => teamSummary.reduce((a, r) => a + (r[key] ?? 0), 0);
   const w = teamSummary[0];
   const r2 = teamSummary[1];
-  if (r2) insights.push({ k: w._k, text: `${w.team} won with ${fmtNum(w.score_per_individual)} per individual, ${fmtNum(w.score_per_individual - r2.score_per_individual)} ahead of ${r2.team}.` });
-  else insights.push({ k: w._k, text: `${w.team} finished with ${fmtNum(w.score_per_individual)} per individual.` });
+  if (r2)
+    insights.push({
+      k: w._k,
+      text: `${w.team} won with ${fmtNum(w.score_per_individual)} per individual, ${fmtNum(w.score_per_individual - r2.score_per_individual)} ahead of ${r2.team}.`,
+    });
+  else
+    insights.push({
+      k: w._k,
+      text: `${w.team} finished with ${fmtNum(w.score_per_individual)} per individual.`,
+    });
   const leader = maxBy(teamSummary, (r) => r.days_in_lead);
-  if (T > 1) insights.push({ k: leader._k, text: `${leader.team} led for ${leader.days_in_lead} of ${N} days (${Math.round((100 * leader.days_in_lead) / N)}%), with a longest run of ${leader.longest_lead}.` });
+  if (T > 1)
+    insights.push({
+      k: leader._k,
+      text: `${leader.team} led for ${leader.days_in_lead} of ${N} days (${Math.round((100 * leader.days_in_lead) / N)}%), with a longest run of ${leader.longest_lead}.`,
+    });
   if (T > 1) {
     const n = leadChanges.length;
-    insights.push({ k: -1, text: n ? `The lead changed hands ${n} time${n === 1 ? "" : "s"}.` : "The lead never changed hands." });
+    insights.push({
+      k: -1,
+      text: n
+        ? `The lead changed hands ${n} time${n === 1 ? "" : "s"}.`
+        : "The lead never changed hands.",
+    });
   }
   const comeback = maxBy(teamSummary, (r) => r.comeback);
-  if (comeback.comeback > 0) insights.push({ k: comeback._k, text: `Biggest comeback: ${comeback.team} climbed from #${comeback.lowest_rank} to finish #${comeback.rank}.` });
+  if (comeback.comeback > 0)
+    insights.push({
+      k: comeback._k,
+      text: `Biggest comeback: ${comeback.team} climbed from #${comeback.lowest_rank} to finish #${comeback.rank}.`,
+    });
   const acc = maxBy(teamSummary, (r) => r.accuracy_pct);
-  insights.push({ k: acc._k, text: `${acc.team} played the most accurate game at ${acc.accuracy_pct}%, with ${acc.blunder_days} blunder${acc.blunder_days === 1 ? "" : "s"}.` });
+  insights.push({
+    k: acc._k,
+    text: `${acc.team} played the most accurate game at ${acc.accuracy_pct}%, with ${acc.blunder_days} blunder${acc.blunder_days === 1 ? "" : "s"}.`,
+  });
   if (T > 1) {
     const h2h = maxBy(teamSummary, (r) => r.h2h_pct);
-    insights.push({ k: h2h._k, text: `${h2h.team} beat the other teams' daily gain ${h2h.h2h_pct}% of the time.` });
+    insights.push({
+      k: h2h._k,
+      text: `${h2h.team} beat the other teams' daily gain ${h2h.h2h_pct}% of the time.`,
+    });
   }
   const volatile = maxBy(teamSummary, (r) => r.volatility);
-  if (T > 1) insights.push({ k: volatile._k, text: `${volatile.team} had the most volatile results (daily gain std dev ${volatile.volatility}).` });
+  if (T > 1)
+    insights.push({
+      k: volatile._k,
+      text: `${volatile.team} had the most volatile results (daily gain std dev ${volatile.volatility}).`,
+    });
   const unequal = maxBy(teamSummary, (r) => r.gini);
-  if (unequal.individuals > 1) insights.push({ k: unequal._k, text: `${unequal.team} were the least equal team: Gini ${unequal.gini} across their individuals' scores.` });
+  if (unequal.individuals > 1)
+    insights.push({
+      k: unequal._k,
+      text: `${unequal.team} were the least equal team: Gini ${unequal.gini} across their individuals' scores.`,
+    });
   const generous = maxBy(teamSummary, (r) => r.carrots_given / r.individuals);
-  if (generous.carrots_given > 0) insights.push({ k: generous._k, text: `${generous.team} gave away the most food: ${fmtNum(generous.carrots_given)} carrots (${fmtNum(generous.carrots_given / generous.individuals)} each).` });
+  if (generous.carrots_given > 0)
+    insights.push({
+      k: generous._k,
+      text: `${generous.team} gave away the most food: ${fmtNum(generous.carrots_given)} carrots (${fmtNum(generous.carrots_given / generous.individuals)} each).`,
+    });
   const breacher = maxBy(teamSummary, (r) => r.breaches);
-  if (breacher.breaches > 0) insights.push({ k: breacher._k, text: `${breacher.team} broke quotas ${breacher.breaches} time${breacher.breaches === 1 ? "" : "s"} and were sanctioned ${breacher.sanctions} time${breacher.sanctions === 1 ? "" : "s"}.` });
+  if (breacher.breaches > 0)
+    insights.push({
+      k: breacher._k,
+      text: `${breacher.team} broke quotas ${breacher.breaches} time${breacher.breaches === 1 ? "" : "s"} and were sanctioned ${breacher.sanctions} time${breacher.sanctions === 1 ? "" : "s"}.`,
+    });
   const fragile = maxBy(teamSummary, (r) => -r.survival_pct);
-  if (fragile.survival_pct < 100) insights.push({ k: fragile._k, text: `${fragile.team} had the lowest survival: in play ${fragile.survival_pct}% of individual-days, ${fragile.final_alive_pct}% at the end.` });
+  if (fragile.survival_pct < 100)
+    insights.push({
+      k: fragile._k,
+      text: `${fragile.team} had the lowest survival: in play ${fragile.survival_pct}% of individual-days, ${fragile.final_alive_pct}% at the end.`,
+    });
   if (hasBody) {
     const hungry = maxBy(teamSummary, (r) => r.hungry_days / r.individuals);
-    if (hungry.hungry_days > 0) insights.push({ k: hungry._k, text: `${hungry.team} went hungry most often: ${hungry.hungry_days} individual-days with a falling body reserve.` });
+    if (hungry.hungry_days > 0)
+      insights.push({
+        k: hungry._k,
+        text: `${hungry.team} went hungry most often: ${hungry.hungry_days} individual-days with a falling body reserve.`,
+      });
   }
   const errs = sum("error_agent_days");
   if (errs > 0) {
     const e = maxBy(teamSummary, (r) => r.error_agent_days);
-    insights.push({ k: e._k, text: `Agent code failed on ${errs} individual-days; ${e.team} account for ${e.error_agent_days}.` });
+    insights.push({
+      k: e._k,
+      text: `Agent code failed on ${errs} individual-days; ${e.team} account for ${e.error_agent_days}.`,
+    });
   }
   const star = agentSummary[0];
-  insights.push({ k: star._team, text: `Top individual: ${star.name} (${star.team}) with ${fmtNum(star.score)}, ${fmtNum(star.vs_team)} above their team average.` });
+  insights.push({
+    k: star._team,
+    text: `Top individual: ${star.name} (${star.team}) with ${fmtNum(star.score)}, ${fmtNum(star.vs_team)} above their team average.`,
+  });
 
   const totals = {
     individuals: agentCount,
@@ -738,12 +895,19 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
     hasBody,
     hasPlots: P > 0,
     hasEvents: evRows.length > 0,
-    teams: teams.map((t) => ({ name: t.name, policy: t.policy, size: t.members.length, members: t.members })),
+    teams: teams.map((t) => ({
+      name: t.name,
+      policy: t.policy,
+      size: t.members.length,
+      members: t.members,
+    })),
     turns,
     cls,
     best,
     top,
-    series: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v.map((s) => s.map((x) => round(x)))])),
+    series: Object.fromEntries(
+      Object.entries(S).map(([k, v]) => [k, v.map((s) => s.map((x) => round(x)))]),
+    ),
     agents: agents.map((a) => (a ? [a.name, teamIndex.get(a.team)] : null)),
     agentCum: cumSeries,
     agentPlot: plotSeries,
@@ -764,7 +928,9 @@ export function analyse({ agentsCSV, turnsCSV, plotsCSV = "", eventsCSV = "", ga
 // Flat rows for the CSV exports.
 export function csvTables(D) {
   const strip = (rows) =>
-    rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith("_"))));
+    rows.map((r) =>
+      Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith("_"))),
+    );
   const tables = {
     "team_summary.csv": strip(D.summary),
     "agent_summary.csv": strip(D.individuals),
@@ -797,7 +963,10 @@ export function csvTables(D) {
   };
   if (D.hasPlots) tables["plot_summary.csv"] = strip(D.plotSummary);
   if (D.hasEvents) {
-    tables["event_counts.csv"] = D.events.kinds.map((k, j) => ({ kind: k, total: D.events.totals[j] }));
+    tables["event_counts.csv"] = D.events.kinds.map((k, j) => ({
+      kind: k,
+      total: D.events.totals[j],
+    }));
   }
   return tables;
 }
@@ -809,7 +978,11 @@ export function toCSV(rows) {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n") + "\n";
+  return (
+    [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join(
+      "\n",
+    ) + "\n"
+  );
 }
 
 function round(x, dp = 2) {

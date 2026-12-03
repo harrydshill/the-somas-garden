@@ -39,13 +39,17 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === "--out") outDir = args[++i];
   else if (args[i] === "--json") json = true;
   else if (args[i] === "-h" || args[i] === "--help") {
-    const usage = fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 22);
+    const usage = fs
+      .readFileSync(fileURLToPath(import.meta.url), "utf8")
+      .split("\n")
+      .slice(1, 22);
     console.log(usage.map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
     process.exit(0);
   } else gameDir = args[i];
 }
 gameDir ??= newestGame(logRoot);
-if (!gameDir) fail(`No game logs found in ${logRoot}. Play a game first, or pass a game folder.`);
+if (!gameDir)
+  fail(`No game logs found in ${logRoot}. Play a game first, or pass a game folder.`);
 outDir ??= path.join(gameDir, "report");
 for (const f of ["turns.csv", "agents.csv"]) {
   if (!fs.existsSync(path.join(gameDir, f))) fail(`${path.join(gameDir, f)} is missing.`);
@@ -76,9 +80,12 @@ for (const [name, rows] of Object.entries(csvTables(D))) {
 }
 const template = fs.readFileSync(path.join(here, "leaderboard.html"), "utf8");
 const payload = JSON.stringify(D).replace(/</g, "\\u003c");
+// Formatters may move the placeholder onto its own line, so allow whitespace around it.
+const slot = />\s*__DATA__\s*</;
+if (!slot.test(template)) fail("analytics/leaderboard.html has no __DATA__ placeholder.");
 fs.writeFileSync(
   path.join(outDir, "leaderboard.html"),
-  template.replace(">__DATA__<", () => `>${payload}<`),
+  template.replace(slot, () => `>${payload}<`),
 );
 if (json) fs.writeFileSync(path.join(outDir, "data.json"), JSON.stringify(D));
 
@@ -116,7 +123,9 @@ function printReport() {
   for (const i of D.insights) console.log(`  - ${i.text}`);
   console.log("\nTop individuals");
   for (const r of D.individuals.slice(0, 5)) {
-    console.log(`${pad(r.rank, 3)}. ${r.name.padEnd(18)} ${pad(r.score, 8)}  (${r.team})`);
+    console.log(
+      `${pad(r.rank, 3)}. ${r.name.padEnd(18)} ${pad(r.score, 8)}  (${r.team})`,
+    );
   }
   console.log(`\nReport written to ${path.resolve(outDir)}`);
   console.log(`Open ${path.resolve(outDir, "leaderboard.html")} in a browser.\n`);
