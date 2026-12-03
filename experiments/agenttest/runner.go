@@ -32,12 +32,17 @@ type Config struct {
 	Opponents       []string
 	Settings        society.Settings
 	Sweep           map[string][]json.RawMessage
-	AgentParameters map[string]json.RawMessage // Reserved for a future strategy parameter adapter.
+	AgentParameters map[string]json.RawMessage // Values for parameters the strategy declares.
 	Output          string
-	AllowTimeouts   bool   // Count skipped phases instead of stopping, as a hosted match would.
-	Report          bool   `json:"-"` // Write <name>-report.html beside the CSV.
-	TurnLogs        string `json:"-"` // Folder for per-day turnlog CSVs; empty disables them.
-	Compare         string `json:"-"` // Earlier report JSON to compare against.
+	AllowTimeouts   bool     // Count skipped phases instead of stopping, as a hosted match would.
+	Report          bool     `json:"-"` // Write <name>-report.html beside the CSV.
+	TurnLogs        string   `json:"-"` // Folder for per-day turnlog CSVs; empty disables them.
+	Compare         string   `json:"-"` // Earlier report JSON to compare against.
+	Retries         int      `json:"-"` // Replays of a world whose decisions were skipped.
+	LeagueTeams     []string `json:"-"`
+	League          bool     `json:"-"` // Every team is a submitted strategy; none is "the tested agent".
+	Commit          string   `json:"-"` // Version label of the strategy, recorded in the report.
+	Params          []Param  `json:"-"`
 }
 
 type configFile struct {
@@ -64,7 +69,28 @@ func defaults() Config {
 
 // Run attaches the caller's strategy runtime to each world and closes it before the next run.
 func Run(attach func(*society.World) (func(), error), args []string) error {
+	return RunStrategy(fixedStrategy(attach), args)
+}
+
+// RunLeague plays several submitted strategies against each other. attach must
+// connect strategy i to team i.
+func RunLeague(names []string, attach Attach, args []string) error {
+	if len(names) < 2 {
+		return errors.New("a league needs at least two teams")
+	}
+	return runExperiment(fixedStrategy(attach), names, args)
+}
+
+// RunStrategy is Run for a strategy whose declared parameters can be varied.
+func RunStrategy(strategy Strategy, args []string) error {
+	return runExperiment(strategy, nil, args)
+}
+
+func runExperiment(strategy Strategy, league []string, args []string) error {
 	cfg := defaults()
+	if league != nil {
+		cfg.League, cfg.LeagueTeams, cfg.AgentName, cfg.Opponents = true, league, "League", nil
+	}
 	configPath := configArg(args)
 	if configPath != "" {
 		if err := loadConfig(configPath, &cfg); err != nil {
@@ -88,8 +114,13 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 	compare := fs.String("compare", "", "a previous run's <name>-report.json to compare against, matched by setting and seed")
 	turnLogs := fs.String("turn-logs", "", "also write per-day turnlog CSVs (turns.csv, agents.csv) for each world into this folder")
 	allowTimeouts := fs.Bool("allow-timeouts", false, "count decisions that exceed the time limit (the phase is skipped, as in a real match) instead of stopping the run")
+	retries := fs.Int("retries", 1, "with -allow-timeouts, replay a world this many times if decisions were skipped, keeping the cleanest")
+	stress := fs.String("stress", "", "run stress tests: all, or a comma-separated list of "+strings.Join(stressList(), ", "))
+	commit := fs.String("commit", "", "version label for the strategy, such as a git commit, saved in the report")
 	fs.String("config", configPath, "JSON experiment configuration")
-	var sets, sweeps stringFlags
+	var sets, sweeps, paramSets, paramSweeps stringFlags
+	fs.Var(&paramSets, "param", "set a parameter the strategy declares with // lab:param, e.g. shareMode=top3 (repeatable)")
+	fs.Var(&paramSweeps, "param-sweep", "try several parameter values, e.g. shareMode=all or rescueTrust=0:0.2:0.05 (repeatable)")
 	fs.Var(&sets, "set", "set any JSON-named game setting, e.g. dailyFood=3 (repeatable)")
 	fs.Var(&sweeps, "sweep", "setting values or inclusive numeric range, e.g. blightChance=0.04,0.12 or dailyFood=1:3:1 (repeatable)")
 	if err := fs.Parse(args); err != nil {
@@ -114,14 +145,15 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 	cfg.Output = *output
 	cfg.AllowTimeouts = *allowTimeouts
 	cfg.Report, cfg.TurnLogs, cfg.Compare = *report, *turnLogs, *compare
-	cfg.Opponents = splitNonempty(*opponents)
-	if len(cfg.AgentParameters) > 0 {
-		return errors.New("agentParameters are reserved for a future strategy adapter; current runs vary game settings only")
+	cfg.Retries, cfg.Commit, cfg.Params = *retries, *commit, strategy.Params()
+	if *retries < 0 {
+		return errors.New("retries cannot be negative")
 	}
+	cfg.Opponents = splitNonempty(*opponents)
 	if strings.TrimSpace(cfg.AgentName) == "" {
 		return errors.New("agent-name cannot be empty")
 	}
-	if len(cfg.Opponents) == 0 {
+	if len(cfg.Opponents) == 0 && !cfg.League {
 		return errors.New("choose at least one built-in opponent")
 	}
 	if err := applySets(&cfg.Settings, sets); err != nil {
@@ -134,6 +166,27 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 	if err != nil {
 		return err
 	}
+	tests, err := selectStress(*stress)
+	if err != nil {
+		return err
+	}
+	for name, raw := range cfg.AgentParameters {
+		var value any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return fmt.Errorf("agentParameters %s: %w", name, err)
+		}
+		text := strings.TrimSpace(string(raw))
+		if s, ok := value.(string); ok {
+			text = s
+		}
+		// Command-line values come later, so they override the file.
+		paramSets = append(stringFlags{name + "=" + text}, paramSets...)
+	}
+	fixed, paramAxes, err := parseParamFlags(cfg.Params, paramSets, paramSweeps)
+	if err != nil {
+		return err
+	}
+	set := newScenarioSet(cfg.Settings, tests, axes, cfg.Sweep, fixed, paramAxes)
 	teams, err := makeTeams(cfg)
 	if err != nil {
 		return err
@@ -142,13 +195,9 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 		cfg.Output = filepath.Join(".local", "agent-experiments", slug(cfg.AgentName), "results.csv")
 	}
 	// Select one combination at a time so a wide sweep cannot exhaust memory.
-	combinations := 1
-	for _, key := range axes {
-		width := len(cfg.Sweep[key])
-		if combinations > math.MaxInt/width {
-			return errors.New("too many setting combinations")
-		}
-		combinations *= width
+	combinations, err := set.size()
+	if err != nil {
+		return err
 	}
 	if combinations > math.MaxInt/cfg.Seeds/len(teams) {
 		return errors.New("too many result rows")
@@ -178,29 +227,36 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 			return err
 		}
 		for scenario := 0; scenario < combinations; scenario++ {
-			overrides := combinationAt(scenario, axes, cfg.Sweep)
-			label := scenarioLabel(overrides)
-			settings, err := withOverrides(cfg.Settings, overrides)
+			current, err := set.at(scenario)
 			if err != nil {
 				return fmt.Errorf("scenario %d: %w", scenario+1, err)
 			}
+			label := current.Label
+			settings, err := withOverrides(cfg.Settings, current.Settings)
+			if err != nil {
+				return fmt.Errorf("scenario %d: %w", scenario+1, err)
+			}
+			attach, err := strategy.Prepare(current.Params)
+			if err != nil {
+				return fmt.Errorf("scenario %d: %w", scenario+1, err)
+			}
+			teams := teams
+			if current.Opponents != nil {
+				changed := cfg
+				changed.Opponents = current.Opponents
+				if teams, err = makeTeams(changed); err != nil {
+					return fmt.Errorf("scenario %d: %w", scenario+1, err)
+				}
+			}
+			analytics.addScenario(current, reportTeams(cfg, teams))
 			worlds := make([][]teamResult, 0, cfg.Seeds)
 			for i := 0; i < cfg.Seeds; i++ {
 				seed := cfg.FirstSeed + int64(i)
-				world, err := society.New(settings, teams, seed)
-				var timeouts map[int]int
-				var recorder *dayRecorder
-				if err == nil {
-					logs := ""
-					if cfg.TurnLogs != "" {
-						logs = filepath.Join(cfg.TurnLogs, fmt.Sprintf("setting%02d-seed%d", scenario+1, seed))
-					}
-					recorder = newDayRecorder(world, logs)
-					timeouts, err = playWorld(world, attach, cfg.AllowTimeouts, recorder)
-					if err == nil && recorder.err != nil {
-						err = fmt.Errorf("turn log: %w", recorder.err)
-					}
+				logs := ""
+				if cfg.TurnLogs != "" {
+					logs = filepath.Join(cfg.TurnLogs, fmt.Sprintf("setting%02d-seed%d", scenario+1, seed))
 				}
+				world, recorder, timeouts, replays, err := playClean(settings, teams, seed, attach, cfg, logs)
 				if err != nil {
 					return fmt.Errorf("scenario %d, seed %d: %w", scenario+1, seed, err)
 				}
@@ -209,7 +265,7 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 					results[team].Timeouts = n
 				}
 				worlds = append(worlds, results)
-				analytics.addWorld(label, seed, recorder, results)
+				analytics.addWorld(seed, recorder, results, replays)
 				if err := writeWorld(writer, world, results, cfg, label); err != nil {
 					return err
 				}
@@ -219,7 +275,11 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 				}
 				fmt.Fprintf(os.Stderr, "%s: setting %d/%d, seed %d complete\n", cfg.AgentName, scenario+1, combinations, seed)
 			}
-			groups = append(groups, summarize(label, worlds))
+			rows := summarize(label, worlds)
+			if cfg.League {
+				rows = leagueRows(rows)
+			}
+			groups = append(groups, rows)
 			analytics.addResults(groups[len(groups)-1])
 		}
 		return nil
@@ -255,6 +315,63 @@ func Run(attach func(*society.World) (func(), error), args []string) error {
 		fmt.Fprintf(os.Stderr, "Report: %s (data for -compare: %s)\n", page, data)
 	}
 	return nil
+}
+
+// playClean plays one world. With AllowTimeouts, a world in which decisions were
+// skipped is replayed up to cfg.Retries times from the same seed, keeping the
+// attempt with the fewest skips. Scores play no part in the choice.
+func playClean(settings society.Settings, teams []society.Team, seed int64, attach Attach, cfg Config, logs string) (*society.World, *dayRecorder, map[int]int, int, error) {
+	var bestWorld *society.World
+	var bestRecorder *dayRecorder
+	var bestTimeouts map[int]int
+	fewest, replays := math.MaxInt, 0
+	for attempt := 0; attempt <= cfg.Retries; attempt++ {
+		world, err := society.New(settings, teams, seed)
+		if err != nil {
+			return nil, nil, nil, 0, err
+		}
+		// Logs are written to a fresh folder and moved into place once chosen.
+		dir := ""
+		if logs != "" {
+			if _, err := os.Stat(logs); err == nil {
+				return nil, nil, nil, 0, fmt.Errorf("%s already holds logs; choose another -turn-logs folder", logs)
+			}
+			if err := os.MkdirAll(filepath.Dir(logs), 0o755); err != nil {
+				return nil, nil, nil, 0, err
+			}
+			parent, err := os.MkdirTemp(filepath.Dir(logs), ".attempt-")
+			if err != nil {
+				return nil, nil, nil, 0, err
+			}
+			defer os.RemoveAll(parent)
+			dir = filepath.Join(parent, "logs")
+		}
+		recorder := newDayRecorder(world, dir)
+		timeouts, err := playWorld(world, attach, cfg.AllowTimeouts, recorder)
+		if err != nil {
+			return nil, nil, nil, 0, err
+		}
+		if recorder.err != nil {
+			return nil, nil, nil, 0, fmt.Errorf("turn log: %w", recorder.err)
+		}
+		skipped := 0
+		for _, n := range timeouts {
+			skipped += n
+		}
+		replays = attempt
+		if skipped < fewest {
+			bestWorld, bestRecorder, bestTimeouts, fewest = world, recorder, timeouts, skipped
+		}
+		if fewest == 0 {
+			break
+		}
+	}
+	if logs != "" {
+		if err := os.Rename(bestRecorder.turnLogs, logs); err != nil {
+			return nil, nil, nil, 0, err
+		}
+	}
+	return bestWorld, bestRecorder, bestTimeouts, replays, nil
 }
 
 // isTimeout matches both the worker's and the engine's time-limit messages.
@@ -740,6 +857,12 @@ func scenarioLabel(overrides map[string]json.RawMessage) string {
 
 func makeTeams(cfg Config) ([]society.Team, error) {
 	teams := []society.Team{{Name: cfg.AgentName, Policy: "warden", Copies: cfg.AgentCopies}}
+	if cfg.League {
+		teams = nil
+		for _, name := range cfg.LeagueTeams {
+			teams = append(teams, society.Team{Name: name, Policy: "warden", Copies: cfg.AgentCopies})
+		}
+	}
 	known := map[string]society.PresetInfo{}
 	for _, p := range society.Presets() {
 		known[strings.ToLower(p.Policy)] = p

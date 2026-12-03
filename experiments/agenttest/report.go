@@ -47,6 +47,7 @@ type dayRecorder struct {
 	prevExcl  []int
 	days      [][][dayCols]float64
 	timing    map[int]map[string]*phaseTiming
+	detail    *worldDetail
 	turnLogs  string
 	err       error
 }
@@ -87,6 +88,7 @@ func newDayRecorder(world *society.World, turnLogs string) *dayRecorder {
 		prevAlive: make([]bool, len(world.Agents)),
 		prevExcl:  make([]int, len(world.Agents)),
 		turnLogs:  turnLogs,
+		detail:    newWorldDetail(world),
 	}
 	for i, a := range world.Agents {
 		r.prevAlive[i] = a.Alive
@@ -133,6 +135,9 @@ func (r *dayRecorder) observe(w *society.World) {
 	for _, a := range w.Agents {
 		t := a.Team
 		size[t]++
+		if w.Day == 1 { // Everyone is revived, with no exclusions, by the monthly reset.
+			r.prevAlive[a.ID], r.prevExcl[a.ID] = true, 0
+		}
 		prev := r.prevScore[a.ID]
 		if w.Day == 1 {
 			prev = 0 // Scores restart with each month.
@@ -166,6 +171,7 @@ func (r *dayRecorder) observe(w *society.World) {
 		}
 	}
 	r.days = append(r.days, rows)
+	r.detail.observe(w, size)
 }
 
 type reportTeam struct {
@@ -184,13 +190,19 @@ type reportWorld struct {
 	Alive  []float64                       `json:"alive"`
 	Excl   []int                           `json:"exclusions"`
 	Skips  []int                           `json:"timeouts"` // decisions skipped for the time limit
+	Retry  int                             `json:"retries,omitempty"`
+	Detail *worldDetail                    `json:"detail,omitempty"`
 }
 
 type reportScenario struct {
-	Label   string        `json:"label"`
-	Worlds  []reportWorld `json:"worlds"`
-	Results []reportRow   `json:"results,omitempty"`
-	Verdict string        `json:"verdict,omitempty"`
+	Label   string                     `json:"label"`
+	Stress  string                     `json:"stress,omitempty"`
+	Params  map[string]string          `json:"params,omitempty"`
+	Set     map[string]json.RawMessage `json:"settings,omitempty"`
+	Teams   []reportTeam               `json:"teams,omitempty"` // only when they differ from the run's
+	Worlds  []reportWorld              `json:"worlds"`
+	Results []reportRow                `json:"results,omitempty"`
+	Verdict string                     `json:"verdict,omitempty"`
 }
 
 // reportRow is one line of the tester's results table. Values that are
@@ -214,6 +226,7 @@ type reportRow struct {
 	Diff        *float64 `json:"agentMinusTeam"`
 	DiffCI      *float64 `json:"agentMinusTeamCI"`
 	Timeouts    int      `json:"timeouts"`
+	SeedsNeeded int      `json:"seedsNeeded"` // worlds needed to confirm the paired difference; 0 if over 1000
 }
 
 func finite(v float64) *float64 {
@@ -232,7 +245,7 @@ func (d *reportData) addResults(rows []teamSummary) {
 	for _, r := range rows {
 		s.Results = append(s.Results, reportRow{Rank: r.Rank, Team: r.Team, Tested: r.Tested, Mean: r.Mean, CI95: finite(r.CI95), SD: r.SD,
 			Min: r.Min, Max: r.Max, MeanRank: r.MeanRank, FirstPlaces: r.FirstPlaces, Worlds: r.Worlds, Alive: r.AliveFraction,
-			Exclusions: r.Exclusions, Stored: r.Stored, AgentWins: r.AgentWins, Diff: finite(r.PairedDiff), DiffCI: finite(r.PairedCI), Timeouts: r.Timeouts})
+			Exclusions: r.Exclusions, Stored: r.Stored, AgentWins: r.AgentWins, Diff: finite(r.PairedDiff), DiffCI: finite(r.PairedCI), Timeouts: r.Timeouts, SeedsNeeded: r.SeedsNeeded})
 	}
 	s.Verdict = strings.TrimPrefix(verdict(rows), "→ ")
 }
@@ -250,31 +263,46 @@ type reportData struct {
 	Plots     int              `json:"plots"`
 	Teams     []reportTeam     `json:"teams"`
 	Scenarios []reportScenario `json:"scenarios"`
+	League    bool             `json:"league,omitempty"`
+	Commit    string           `json:"commit,omitempty"`
+	Params    []Param          `json:"params,omitempty"`
 }
 
 func newReportData(cfg Config, teams []society.Team) *reportData {
-	d := &reportData{Version: 2, Agent: cfg.AgentName, BudgetMs: cfg.Settings.DecisionMS,
+	d := &reportData{Version: 3, League: cfg.League, Commit: cfg.Commit, Params: cfg.Params, Agent: cfg.AgentName, BudgetMs: cfg.Settings.DecisionMS,
 		Columns: []string{"points", "alive", "food", "harvested", "eaten", "excluded", "deaths", "breaches", "sanctions", "given", "hungry", "blighted"},
 		Seeds:   cfg.Seeds, FirstSeed: cfg.FirstSeed,
 		Days: cfg.Settings.Days, Months: cfg.Settings.Months, Plots: cfg.Settings.Plots}
+	d.Teams = reportTeams(cfg, teams)
+	return d
+}
+
+func reportTeams(cfg Config, teams []society.Team) []reportTeam {
+	var out []reportTeam
 	for i, t := range teams {
 		policy, copies := t.Policy, t.Copies
 		if copies == 0 {
 			copies = cfg.Settings.Copies
 		}
-		if i == 0 {
+		if i == 0 && !cfg.League || i < len(cfg.LeagueTeams) {
 			policy = "challenger"
 		}
-		d.Teams = append(d.Teams, reportTeam{Name: t.Name, Policy: policy, Tested: i == 0, Copies: copies})
+		out = append(out, reportTeam{Name: t.Name, Policy: policy, Tested: i == 0 && !cfg.League, Copies: copies})
 	}
-	return d
+	return out
 }
 
-func (d *reportData) addWorld(scenario string, seed int64, rec *dayRecorder, results []teamResult) {
-	if n := len(d.Scenarios); n == 0 || d.Scenarios[n-1].Label != scenario {
-		d.Scenarios = append(d.Scenarios, reportScenario{Label: scenario})
+func (d *reportData) addScenario(s scenario, teams []reportTeam) {
+	out := reportScenario{Label: s.Label, Stress: s.Stress, Params: s.Params, Set: s.Settings}
+	if s.Opponents != nil {
+		out.Teams = teams
 	}
-	w := reportWorld{Seed: seed, Days: rec.days, Timing: rec.timing}
+	d.Scenarios = append(d.Scenarios, out)
+}
+
+func (d *reportData) addWorld(seed int64, rec *dayRecorder, results []teamResult, retries int) {
+	rec.detail.finish()
+	w := reportWorld{Seed: seed, Days: rec.days, Timing: rec.timing, Detail: rec.detail, Retry: retries}
 	for _, phases := range rec.timing {
 		for _, t := range phases {
 			if t.Calls > 0 {
@@ -331,6 +359,9 @@ func loadBaseline(path string) (*reportData, error) {
 			d.Scenarios[i].Worlds[j].Days = nil
 			d.Scenarios[i].Worlds[j].Months = nil
 			d.Scenarios[i].Worlds[j].Timing = nil
+			if detail := d.Scenarios[i].Worlds[j].Detail; detail != nil {
+				detail.Plots, detail.Events = nil, nil // The comparison needs totals only.
+			}
 		}
 	}
 	return &d, nil

@@ -76,6 +76,7 @@ type teamSummary struct {
 	// fewer than two worlds). Pairing removes the variation between seeds,
 	// so it detects real differences that overlapping CIs would hide.
 	PairedDiff, PairedCI float64
+	SeedsNeeded          int // worlds needed to confirm PairedDiff; 0 if over 1000
 }
 
 // summarize ranks teams by mean score within one setting combination.
@@ -133,6 +134,7 @@ func summarize(scenario string, worlds [][]teamResult) []teamSummary {
 			}
 			mean, sd := meanSD(diffs)
 			s.PairedDiff = mean
+			s.SeedsNeeded = seedsNeeded(mean, sd)
 			if len(diffs) > 1 {
 				s.PairedCI = tCritical95(len(diffs)-1) * sd / math.Sqrt(n)
 			}
@@ -191,8 +193,13 @@ func printSummary(w io.Writer, cfg Config, settings society.Settings, groups [][
 	if cfg.Seeds > 1 {
 		seeds = fmt.Sprintf("%d seeds (%d–%d)", cfg.Seeds, cfg.FirstSeed, last)
 	}
-	fmt.Fprintf(tw, "\nRESULTS  %s vs %d built-in teams · %s · %d plots · %d days × %d months · %d %s agents, %d per opponent\n",
-		cfg.AgentName, len(cfg.Opponents), seeds, settings.Plots, settings.Days, settings.Months, cfg.AgentCopies, cfg.AgentName, cfg.OpponentCopies)
+	if cfg.League {
+		fmt.Fprintf(tw, "\nLEAGUE  %d teams · %s · %d plots · %d days × %d months · %d agents per team\n",
+			len(cfg.LeagueTeams)+len(cfg.Opponents), seeds, settings.Plots, settings.Days, settings.Months, cfg.AgentCopies)
+	} else {
+		fmt.Fprintf(tw, "\nRESULTS  %s vs %d built-in teams · %s · %d plots · %d days × %d months · %d %s agents, %d per opponent\n",
+			cfg.AgentName, len(cfg.Opponents), seeds, settings.Plots, settings.Days, settings.Months, cfg.AgentCopies, cfg.AgentName, cfg.OpponentCopies)
+	}
 	for _, rows := range groups {
 		if len(rows) == 0 {
 			continue
@@ -223,6 +230,15 @@ func printSummary(w io.Writer, cfg Config, settings society.Settings, groups [][
 	return tw.Flush()
 }
 
+// leagueRows clears the tested-agent comparisons, which a league does not have.
+func leagueRows(rows []teamSummary) []teamSummary {
+	for i := range rows {
+		rows[i].Tested, rows[i].AgentWins, rows[i].SeedsNeeded = false, 0, 0
+		rows[i].PairedDiff, rows[i].PairedCI = math.NaN(), math.NaN()
+	}
+	return rows
+}
+
 // verdict states where the tested agent finished and whether its lead or gap is clear.
 func verdict(rows []teamSummary) string {
 	var tested *teamSummary
@@ -232,7 +248,10 @@ func verdict(rows []teamSummary) string {
 		}
 	}
 	if tested == nil {
-		return ""
+		if len(rows) < 2 {
+			return ""
+		}
+		return fmt.Sprintf("→ %s leads the league, %+.2f ahead of %s.", rows[0].Team, rows[0].Mean-rows[1].Mean, rows[1].Team)
 	}
 	line := fmt.Sprintf("→ %s finished #%d of %d", tested.Team, tested.Rank, len(rows))
 	if math.IsNaN(tested.CI95) {
@@ -255,6 +274,8 @@ func verdict(rows []teamSummary) string {
 		strength = "one world"
 	case ci == 0 && gap != 0, ci > 0 && math.Abs(gap) > ci:
 		strength = fmt.Sprintf("±%.2f, significant at 95%%", ci)
+	case rival.SeedsNeeded > rival.Worlds:
+		strength += fmt.Sprintf("; about %d seeds would settle a gap this size", rival.SeedsNeeded)
 	}
 	return fmt.Sprintf("%s, %+.2f vs %s (paired by seed %s).", line, gap, rival.Team, strength)
 }

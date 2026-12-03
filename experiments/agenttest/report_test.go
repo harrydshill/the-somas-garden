@@ -31,7 +31,8 @@ func TestReportRecordsEveryDayAndRenders(t *testing.T) {
 	}
 	cfg := Config{AgentName: "Tested", Seeds: 1, FirstSeed: 7, Settings: settings}
 	data := newReportData(cfg, teams)
-	data.addWorld("", 7, rec, worldResults(world))
+	data.addScenario(scenario{}, nil)
+	data.addWorld(7, rec, worldResults(world), 0)
 	w := data.Scenarios[0].Worlds[0]
 	if w.Months[0] != 1 || w.Months[len(w.Months)-1] != 2 {
 		t.Fatalf("months = %v", w.Months)

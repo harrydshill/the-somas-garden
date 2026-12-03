@@ -827,6 +827,127 @@
         background: #3a3833;
         color: var(--muted);
       }
+      .pick {
+        cursor: pointer;
+      }
+      .pick:hover td {
+        background: #2b2a25;
+      }
+      .pick.sel td {
+        background: #2f3a28;
+      }
+      .heat-ctl {
+        padding: 0 18px 10px;
+        color: var(--muted);
+        font-size: 12px;
+        display: flex;
+        gap: 14px;
+      }
+      .heat-t {
+        border-collapse: separate;
+        border-spacing: 2px;
+      }
+      .heat-t th {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        white-space: nowrap;
+      }
+      .heat {
+        min-width: 104px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        text-align: center;
+        cursor: pointer;
+        color: #fff;
+      }
+      .heat.top {
+        outline: 2px solid var(--gold);
+        outline-offset: -2px;
+      }
+      .heat span {
+        display: block;
+        font-size: 11px;
+        color: #e3ecf8;
+      }
+      .pcards,
+      .icards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 10px;
+        padding: 4px 18px 18px;
+      }
+      .pcard,
+      .icard {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 10px 12px;
+        min-width: 0;
+      }
+      .icard.blighted {
+        border-color: var(--loss);
+      }
+      .pt {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+      }
+      .pt span {
+        color: var(--muted);
+      }
+      .icard ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12px;
+        display: grid;
+        gap: 4px;
+      }
+      .icard li {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .icard li.bad {
+        color: #ff9c9c;
+      }
+      .brow {
+        display: grid;
+        grid-template-columns: 170px 1fr 230px;
+        gap: 12px;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid #2f2e29;
+      }
+      .brk-v {
+        text-align: right;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .brk-v b {
+        color: var(--text);
+      }
+      .beh th {
+        text-align: center !important;
+      }
+      .res-t.beh td:nth-child(2) {
+        text-align: right;
+      }
+      .beh .me {
+        background: #2f3a28;
+      }
+      @media (max-width: 720px) {
+        .brow,
+        .hrow {
+          grid-template-columns: 1fr;
+        }
+        .brk-v {
+          text-align: left;
+        }
+      }
       .notes {
         color: var(--muted);
         font-size: 12px;
@@ -861,6 +982,27 @@
           </div>
           <div id="verdict" class="verdict"></div>
           <div style="overflow-x: auto"><table class="res-t" id="resTable"></table></div>
+        </section>
+        <section class="panel span-2" id="ovPanel" hidden>
+          <div class="panel-head">
+            <h2 id="ovTitle">Stress tests</h2>
+            <small id="ovSub"></small>
+          </div>
+          <div class="hero-stats" id="ovHead" style="margin: 0 18px 12px"></div>
+          <div style="overflow-x: auto">
+            <table class="res-t ov" id="ovTable"></table>
+          </div>
+        </section>
+        <section class="panel span-2" id="heatPanel" hidden>
+          <div class="panel-head">
+            <h2>Best settings</h2>
+            <small id="heatSub"></small>
+          </div>
+          <div class="heat-ctl" id="heatCtl"></div>
+          <div style="overflow-x: auto; padding: 0 18px">
+            <table class="heat-t" id="heatTable"></table>
+          </div>
+          <p class="hint" id="heatNote" style="padding: 0 18px 14px"></p>
         </section>
         <section class="panel span-2" id="abPanel" hidden>
           <div class="panel-head">
@@ -925,6 +1067,42 @@
             </thead>
             <tbody id="lb"></tbody>
           </table>
+        </section>
+        <section class="panel span-2" id="insPanel" hidden>
+          <div class="panel-head">
+            <h2 id="insTitle">Day inspector</h2>
+            <small>follows the playback position</small>
+          </div>
+          <div class="icards" id="ins"></div>
+        </section>
+        <section class="panel span-2" id="plotPanel" hidden>
+          <div class="panel-head">
+            <h2>Plot health</h2>
+            <small id="plotSub"></small>
+          </div>
+          <div class="legend">
+            <span><i style="background: #338ced"></i>carrots in the field</span
+            ><span><i style="background: #5fae2e"></i>tested agent living here</span
+            ><span><i style="background: #eb6263"></i>blight</span>
+          </div>
+          <div class="pcards" id="plots"></div>
+        </section>
+        <section class="panel span-2" id="brkPanel" hidden>
+          <div class="panel-head">
+            <h2>Where the score comes from</h2>
+            <small>mean per month; the parts add up exactly</small>
+          </div>
+          <div class="legend" id="brkLegend"></div>
+          <div class="h2h" id="brk"></div>
+        </section>
+        <section class="panel span-2" id="behPanel" hidden>
+          <div class="panel-head">
+            <h2>What each team did</h2>
+            <small>average per world, whole team</small>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="res-t beh" id="behTable"></table>
+          </div>
         </section>
         <section class="panel span-2">
           <div class="panel-head">
@@ -992,18 +1170,33 @@
           ["th", "st", "nd", "rd"][n % 100] ||
           "th");
 
-      const teams = DATA.teams.map((t, i) => ({
-        ...t,
-        i,
-        color: t.tested ? "#5fae2e" : PALETTE[(i - 1) % PALETTE.length],
-        img: IMG[t.policy] || IMG.challenger,
-      }));
-      const T = teams.length;
-      const tested = teams.findIndex((t) => t.tested);
+      // A scenario may change the opponents, so teams are set when one is loaded.
+      let teams = [],
+        T = 0,
+        tested = 0;
+      function useTeams(scenario) {
+        const list =
+          scenario.teams && scenario.teams.length ? scenario.teams : DATA.teams;
+        teams = list.map((t, i) => ({
+          ...t,
+          i,
+          color: t.tested
+            ? "#5fae2e"
+            : PALETTE[(DATA.league ? i : Math.max(0, i - 1)) % PALETTE.length],
+          img: IMG[t.policy] || IMG.challenger,
+        }));
+        T = teams.length;
+        tested = Math.max(
+          0,
+          teams.findIndex((t) => t.tested),
+        );
+      }
 
       let S = null; // computed state for the chosen scenario
       let now = 0; // playback position (timeline index)
       let selected = tested;
+      let scenarioIndex = 0,
+        plotWorld = null;
       let zoom = null; // [from, to] timeline range or null
 
       function compute(scenario) {
@@ -1188,7 +1381,7 @@
             ? `${DATA.seeds} worlds (seeds ${DATA.firstSeed}–${DATA.firstSeed + DATA.seeds - 1})`
             : `seed ${DATA.firstSeed}`;
         $("heroMeta").textContent =
-          `Tested against ${T - 1} built-in teams · ${seeds} · ${DATA.months} month${DATA.months > 1 ? "s" : ""} × ${DATA.days} days · ${DATA.plots} plots`;
+          `${DATA.league ? `League of ${T} teams, led by ${t.name}` : `Tested against ${T - 1} built-in teams`}${DATA.commit ? ` · version ${DATA.commit}` : ""} · ${seeds} · ${DATA.months} month${DATA.months > 1 ? "s" : ""} × ${DATA.days} days · ${DATA.plots} plots`;
         const last = S.N - 1,
           order = standings(last),
           rank = order.indexOf(tested) + 1;
@@ -1516,7 +1709,7 @@
             })
             .join("") || `<p class="hint">No rating swings yet.</p>`;
         $("review").innerHTML =
-          `<div class="rev-top"><img class="av" src="${tm.img}" style="--c:${tm.color}" alt=""><div><b style="font-size:16px">${esc(tm.name)}</b><div class="hint" style="margin:0">${tm.tested ? "tested agent" : "built-in team"} · ${tm.copies} agents</div></div><div class="acc"><b class="num">${fmt(S.accAt[now][t], 1)}%</b><span>accuracy</span></div></div>${rows}
+          `<div class="rev-top"><img class="av" src="${tm.img}" style="--c:${tm.color}" alt=""><div><b style="font-size:16px">${esc(tm.name)}</b><div class="hint" style="margin:0">${tm.tested ? "tested agent" : tm.policy === "challenger" ? "submitted team" : "built-in team"} · ${tm.copies} agents</div></div><div class="acc"><b class="num">${fmt(S.accAt[now][t], 1)}%</b><span>accuracy</span></div></div>${rows}
     ${causesHTML(t)}
     <p class="hint">Each day is graded on where this team's score gain fell between the best and worst team that day, using the same rules as <code>analytics/analyse.mjs</code>: accuracy is the average of 100 × (1 − that shortfall). Brilliant means it had the best day and took the lead. Key moments add what caused each swing.</p>
     <div class="moments"><h3>Key moments</h3>${mo}</div>`;
@@ -1641,6 +1834,13 @@
         2.093,
         2.086,
       ];
+      function abName(name, sc) {
+        const p = Object.entries((sc && sc.params) || {})
+          .map(([k, v]) => `${k}=${v}`)
+          .join(", ");
+        return p ? `${name} (${p})` : name;
+      }
+
       function renderAB(scenarioIndex) {
         const B = DATA.baseline;
         if (!B) {
@@ -1648,7 +1848,20 @@
           return;
         }
         const cur = DATA.scenarios[scenarioIndex];
-        const base = B.scenarios.find((s) => s.label === cur.label) || B.scenarios[0];
+        const base =
+          B.scenarios.find((s) => s.label === cur.label) ||
+          (B.scenarios.length === 1 && DATA.scenarios.length === 1
+            ? B.scenarios[0]
+            : null);
+        if (!base) {
+          $("abPanel").hidden = false;
+          $("abTitle").textContent =
+            abName(teams[tested].name, cur) + " vs " + abName(B.agent, base);
+          $("abSub").textContent = "";
+          $("ab").innerHTML =
+            `<p class="hint">The comparison run has no scenario called “${esc(cur.label || "default")}”.</p>`;
+          return;
+        }
         const bySeed = new Map(base.worlds.map((w) => [w.seed, w]));
         const bt = B.teams.findIndex((t) => t.tested);
         const pairs = cur.worlds
@@ -1668,7 +1881,8 @@
             };
           });
         $("abPanel").hidden = false;
-        $("abTitle").textContent = `${teams[tested].name} vs ${B.agent}`;
+        $("abTitle").textContent =
+          abName(teams[tested].name, cur) + " vs " + abName(B.agent, base);
         if (!pairs.length) {
           $("ab").innerHTML =
             `<p class="hint">No seeds in common with the comparison run.</p>`;
@@ -1721,7 +1935,7 @@
         const byName = new Map(teams.map((t) => [t.name, t]));
         const n = (v, d = 2) => (v === null || v === undefined ? "—" : fmt(v, d));
         $("resTable").innerHTML =
-          `<tr><th>#</th><th>Team</th><th>Mean score</th><th>95% CI ±</th><th>Std dev</th><th>Min</th><th>Max</th><th>Avg rank</th><th>1st places</th><th>Alive</th><th>Exclusions</th><th>Stored food</th><th>Agent − team</th><th>Agent beat them</th></tr>` +
+          `<tr><th>#</th><th>Team</th><th>Mean score</th><th>95% CI ±</th><th>Std dev</th><th>Min</th><th>Max</th><th>Avg rank</th><th>1st places</th><th>Alive</th><th>Exclusions</th><th>Stored food</th>${DATA.league ? "" : "<th>Agent − team</th><th>Seeds to confirm</th><th>Agent beat them</th>"}</tr>` +
           rows
             .map((r) => {
               const t = byName.get(r.team) || teams[0];
@@ -1735,11 +1949,453 @@
                 diff = `<span class="${r.agentMinusTeam >= 0 ? "up" : "down"}">${r.agentMinusTeam >= 0 ? "+" : "−"}${fmt(Math.abs(r.agentMinusTeam), 2)}</span>${r.agentMinusTeamCI !== null ? ` <span style="color:var(--faint)">±${fmt(r.agentMinusTeamCI, 2)}</span><span class="sig ${sig ? "yes" : "no"}">${sig ? "SIG" : "n.s."}</span>` : ""}`;
               }
               return `<tr class="${r.tested ? "tested" : ""}"><td class="num">${r.rank}</td><td><div class="who"><img class="av sm" src="${t.img}" style="--c:${t.color}" alt=""><b>${esc(r.team)}</b>${r.tested ? '<span class="tag">TESTED</span>' : ""}</div></td>
-      <td class="num"><b>${n(r.mean)}</b></td><td class="num">${n(r.ci95)}</td><td class="num">${n(r.sd)}</td><td class="num">${n(r.min)}</td><td class="num">${n(r.max)}</td><td class="num">${n(r.meanRank)}</td><td class="num">${r.firstPlaces}/${r.worlds}</td><td class="num">${fmt(100 * r.alive)}%</td><td class="num">${n(r.exclusions, 1)}</td><td class="num">${n(r.stored, 1)}</td><td class="num">${diff}</td><td class="num">${r.tested ? "—" : `${r.agentWins}/${r.worlds}`}</td></tr>`;
+      <td class="num"><b>${n(r.mean)}</b></td><td class="num">${n(r.ci95)}</td><td class="num">${n(r.sd)}</td><td class="num">${n(r.min)}</td><td class="num">${n(r.max)}</td><td class="num">${n(r.meanRank)}</td><td class="num">${r.firstPlaces}/${r.worlds}</td><td class="num">${fmt(100 * r.alive)}%</td><td class="num">${n(r.exclusions, 1)}</td><td class="num">${n(r.stored, 1)}</td>${DATA.league ? "" : `<td class="num">${diff}</td><td class="num">${seedsText(r)}</td><td class="num">${r.tested ? "—" : `${r.agentWins}/${r.worlds}`}</td>`}</tr>`;
             })
             .join("");
         $("resSub").textContent =
-          `the tester's evaluation over ${rows[0].worlds} world${rows[0].worlds > 1 ? "s" : ""} · "Agent − team" is paired by seed; SIG means significant at 95%`;
+          `the tester's evaluation over ${rows[0].worlds} world${rows[0].worlds > 1 ? "s" : ""} · ${DATA.league ? "mean score per team" : '"Agent − team" is paired by seed; SIG means significant at 95%; "Seeds to confirm" estimates how many worlds a gap this size needs'}`;
+      }
+
+      // ---------- Conditions, heatmap, causes ----------
+      const PART_NAMES = ["Meals before month end", "Month-end eating", "Thinking"];
+      const PART_COLORS = ["#338ced", "#d28e05", "#9887ef"];
+      const ageOf = (sc) => (sc.teams && sc.teams.length ? sc.teams : DATA.teams);
+      const focusIn = (sc) =>
+        Math.max(
+          0,
+          ageOf(sc).findIndex((t) => t.tested),
+        );
+
+      // Paired difference of two equal-length lists: mean, 95% half-width.
+      function paired(a, b) {
+        const d = a.map((x, i) => x - b[i]),
+          n = d.length;
+        const mean = d.reduce((x, y) => x + y, 0) / n;
+        const sd =
+          n > 1 ? Math.sqrt(d.reduce((x, y) => x + (y - mean) ** 2, 0) / (n - 1)) : 0;
+        return { mean, n, ci: n > 1 ? tcrit(n - 1) * (sd / Math.sqrt(n)) : NaN };
+      }
+      const tcrit = (df) => T95[df] || (df <= 30 ? 2.05 : df <= 60 ? 2.0 : 1.96);
+
+      function renderOverview() {
+        const list = DATA.scenarios;
+        $("ovPanel").hidden = list.length < 2 || DATA.league;
+        if ($("ovPanel").hidden) return;
+        const rows = list
+          .map((sc, i) => {
+            const res = sc.results || [],
+              me = res.find((r) => r.tested);
+            if (!me) return null;
+            const rival = res.filter((r) => !r.tested).sort((a, b) => b.mean - a.mean)[0];
+            return {
+              i,
+              sc,
+              me,
+              rival,
+              skips: sc.worlds.reduce(
+                (n, w) => n + (w.timeouts || []).reduce((x, y) => x + y, 0),
+                0,
+              ),
+            };
+          })
+          .filter(Boolean);
+        const stress = list.some((s) => s.stress);
+        const first = rows.filter((r) => r.me.rank === 1).length;
+        const weak = rows
+          .slice()
+          .sort(
+            (a, b) =>
+              (a.rival ? a.me.mean - a.rival.mean : 0) -
+              (b.rival ? b.me.mean - b.rival.mean : 0),
+          )[0];
+        $("ovTitle").textContent = stress ? "Stress tests" : "All settings";
+        $("ovSub").textContent = "click a row to open it";
+        $("ovHead").innerHTML =
+          `<div class="hstat num"><b>${first}/${rows.length}</b><span>conditions finished 1st</span></div>
+          <div class="hstat num"><b>${fmt(rows.reduce((n, r) => n + r.me.rank, 0) / rows.length, 1)}</b><span>average place</span></div>
+          <div class="hstat num"><b>${fmt(100 * Math.min(...rows.map((r) => r.me.alive)))}%</b><span>worst survival</span></div>
+          <div class="hstat"><b style="font-size:16px">${esc(weak.sc.label || "default")}</b><span>weakest condition</span></div>`;
+        $("ovTable").innerHTML =
+          `<tr><th style="text-align:left">Condition</th><th>Place</th><th>Mean score</th><th>vs best rival</th><th>Worlds won</th><th>Alive</th><th>Skipped</th></tr>` +
+          rows
+            .map((r) => {
+              const sig =
+                r.rival &&
+                r.rival.agentMinusTeamCI !== null &&
+                Math.abs(r.rival.agentMinusTeam) > r.rival.agentMinusTeamCI;
+              return `<tr data-i="${r.i}" class="pick ${r.i === scenarioIndex ? "sel" : ""}" tabindex="0"><td style="text-align:left"><b>${esc(r.sc.label || "default")}</b></td><td class="num">${ordinal(r.me.rank)}</td><td class="num">${fmt(r.me.mean, 1)}</td><td class="num">${r.rival && r.rival.agentMinusTeam !== null ? `<span class="${r.rival.agentMinusTeam >= 0 ? "up" : "down"}">${r.rival.agentMinusTeam >= 0 ? "+" : "−"}${fmt(Math.abs(r.rival.agentMinusTeam), 1)}</span> <span style="color:var(--muted)">${r.rival.agentMinusTeamCI !== null ? "±" + fmt(r.rival.agentMinusTeamCI, 1) : ""} ${esc(r.rival.team)}</span><span class="sig ${sig ? "yes" : "no"}">${sig ? "SIG" : "n.s."}</span>` : "—"}</td><td class="num">${r.me.firstPlaces}/${r.me.worlds}</td><td class="num">${fmt(100 * r.me.alive)}%</td><td class="num">${r.skips}</td></tr>`;
+            })
+            .join("");
+        for (const tr of $("ovTable").querySelectorAll(".pick")) {
+          tr.onclick = () => load(+tr.dataset.i);
+          tr.onkeydown = (e) => {
+            if (e.key === "Enter") load(+tr.dataset.i);
+          };
+        }
+      }
+
+      // Every dimension that varies between scenarios, with its values in order.
+      function dimensions() {
+        const dims = new Map();
+        const put = (k, v) => {
+          if (!dims.has(k)) dims.set(k, []);
+          if (!dims.get(k).includes(v)) dims.get(k).push(v);
+        };
+        for (const sc of DATA.scenarios) {
+          put("conditions", sc.stress || "");
+          for (const [k, v] of Object.entries(sc.params || {})) put(k, String(v));
+          if (!sc.stress)
+            for (const [k, v] of Object.entries(sc.settings || {}))
+              put(k, JSON.stringify(v));
+        }
+        return [...dims].filter(([, v]) => v.length > 1).map(([k, v]) => [k, v]);
+      }
+      const valueOf = (sc, k) =>
+        k === "conditions"
+          ? sc.stress || ""
+          : sc.params && sc.params[k] !== undefined
+            ? String(sc.params[k])
+            : sc.settings && sc.settings[k] !== undefined
+              ? JSON.stringify(sc.settings[k])
+              : undefined;
+
+      let heatX = null,
+        heatY = null;
+      function renderHeat() {
+        const dims = dimensions();
+        $("heatPanel").hidden =
+          !dims.length ||
+          DATA.league ||
+          (dims.length === 1 && dims[0][0] === "conditions");
+        if ($("heatPanel").hidden) return;
+        const names = dims.map((d) => d[0]);
+        if (!names.includes(heatX))
+          heatX = names.find((n) => n !== "conditions") || names[0];
+        if (!names.includes(heatY) || heatY === heatX)
+          heatY = names.find((n) => n !== heatX) || null;
+        const xs = dims.find((d) => d[0] === heatX)[1],
+          ys = heatY ? dims.find((d) => d[0] === heatY)[1] : [null];
+        const pick = (id, cur) =>
+          `<select id="${id}" aria-label="${id}">${names.map((n) => `<option ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+        $("heatCtl").innerHTML =
+          names.length > 1
+            ? `<label>Across ${pick("hx", heatX)}</label> <label>Down ${pick("hy", heatY)}</label>`
+            : "";
+        if ($("hx")) {
+          $("hx").onchange = (e) => {
+            if (e.target.value === heatY) heatY = heatX;
+            heatX = e.target.value;
+            renderHeat();
+          };
+          $("hy").onchange = (e) => {
+            if (e.target.value === heatX) heatX = heatY;
+            heatY = e.target.value;
+            renderHeat();
+          };
+        }
+        // A cell pools every scenario with its two values; other dimensions are averaged seed by seed.
+        const cells = ys.map((yv) =>
+          xs.map((xv) => {
+            const scs = DATA.scenarios.filter(
+              (sc) => valueOf(sc, heatX) === xv && (!heatY || valueOf(sc, heatY) === yv),
+            );
+            if (!scs.length) return null;
+            const seeds = scs[0].worlds.map((w) => w.seed);
+            const bySeed = seeds.map(
+              (seed) =>
+                scs.reduce(
+                  (n, sc) =>
+                    n + sc.worlds.find((w) => w.seed === seed).final[focusIn(sc)],
+                  0,
+                ) / scs.length,
+            );
+            return {
+              bySeed,
+              mean: bySeed.reduce((a, b) => a + b, 0) / bySeed.length,
+              index: DATA.scenarios.indexOf(scs[0]),
+              pooled: scs.length,
+            };
+          }),
+        );
+        const flat = cells.flat().filter(Boolean);
+        // Scores under different game conditions are not comparable, so with
+        // conditions on an axis each condition is ranked on its own.
+        const groupOf = (r, c) =>
+          heatY === "conditions" ? r : heatX === "conditions" ? c : 0;
+        const best = {};
+        cells.forEach((row, r) =>
+          row.forEach((c, k) => {
+            if (c) {
+              const g = groupOf(r, k);
+              if (!best[g] || c.mean > best[g].mean) best[g] = c;
+            }
+          }),
+        );
+        const lo = {},
+          hi = {};
+        cells.forEach((row, r) =>
+          row.forEach((c, k) => {
+            if (c) {
+              const g = groupOf(r, k);
+              lo[g] = Math.min(lo[g] ?? Infinity, c.mean);
+              hi[g] = Math.max(hi[g] ?? -Infinity, c.mean);
+            }
+          }),
+        );
+        const RAMP = ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd"];
+        const show = (v) => (v === "" ? "default" : String(v).replace(/^"|"$/g, ""));
+        $("heatTable").innerHTML =
+          `<tr><th></th>${xs.map((v) => `<th>${esc(show(v))}</th>`).join("")}</tr>` +
+          cells
+            .map(
+              (row, r) =>
+                `<tr><th style="text-align:left">${heatY ? esc(show(ys[r])) : esc(heatX)}</th>${row
+                  .map((c, k) => {
+                    if (!c) return "<td></td>";
+                    const g = groupOf(r, k),
+                      b = best[g],
+                      span = hi[g] - lo[g];
+                    const shade =
+                      RAMP[Math.round(span > 1e-9 ? (4 * (c.mean - lo[g])) / span : 2)];
+                    let note = "";
+                    if (c === b) note = "best";
+                    else {
+                      const d = paired(c.bySeed, b.bySeed);
+                      note = `${d.mean >= 0 ? "±" : "−"}${fmt(Math.abs(d.mean), 1)}${Number.isFinite(d.ci) && Math.abs(d.mean) > d.ci ? " clearly worse" : Math.abs(d.mean) < 1e-9 ? " same" : " not clear"}`;
+                    }
+                    return `<td class="heat num ${c === b ? "top" : ""}" data-i="${c.index}" tabindex="0" style="background:${shade}"><b>${fmt(c.mean, 1)}</b><span>${note}</span></td>`;
+                  })
+                  .join("")}</tr>`,
+            )
+            .join("");
+        for (const td of $("heatTable").querySelectorAll(".heat")) {
+          td.onclick = () => load(+td.dataset.i);
+          td.onkeydown = (e) => {
+            if (e.key === "Enter") load(+td.dataset.i);
+          };
+        }
+        const pooled = flat.some((c) => c.pooled > 1);
+        $("heatSub").textContent =
+          `${heatX}${heatY ? " across, " + heatY + " down" : ""}`;
+        $("heatNote").innerHTML =
+          `Mean score of ${esc(DATA.agent)}; lighter is higher. Each cell is compared with the best one seed by seed: “clearly worse” means significant at 95%, “not clear” means the seeds cannot tell them apart.${pooled ? " Dimensions not shown are averaged." : ""}${heatY === "conditions" || heatX === "conditions" ? " Each condition is ranked on its own." : ""} With ${flat.length} cells the winner is partly luck, so confirm it on new seeds (change <code>-seed</code>) before relying on it.`;
+      }
+
+      function renderBreakdown() {
+        const ws = S.worlds.filter((w) => w.detail);
+        $("brkPanel").hidden = !ws.length;
+        if (!ws.length) return;
+        const mean = (t) =>
+          PART_NAMES.map(
+            (_, k) => ws.reduce((n, w) => n + w.detail.parts[t][k], 0) / ws.length,
+          );
+        const rows = teams
+          .map((t) => ({ t, parts: mean(t.i) }))
+          .map((r) => ({ ...r, total: r.parts.reduce((a, b) => a + b, 0) }))
+          .sort((a, b) => b.total - a.total);
+        const top = Math.max(...rows.map((r) => r.total)) || 1;
+        $("brkLegend").innerHTML = PART_NAMES.map(
+          (n, k) => `<span><i style="background:${PART_COLORS[k]}"></i>${n}</span>`,
+        ).join("");
+        let html = rows
+          .map(
+            (r) =>
+              `<div class="brow"><div class="who"><img class="av sm" src="${r.t.img}" style="--c:${r.t.color}" alt=""><span>${esc(r.t.name)}</span></div><div class="stack">${r.parts.map((v, k) => `<div style="width:${(100 * Math.max(0, v)) / top}%;background:${PART_COLORS[k]}" title="${PART_NAMES[k]}: ${fmt(v, 1)}"></div>`).join("")}</div><div class="num brk-v">${r.parts.map((v) => fmt(v, 1)).join(" + ")} = <b>${fmt(r.total, 1)}</b></div></div>`,
+          )
+          .join("");
+        const pair = baselinePairs();
+        if (pair) {
+          const diff = PART_NAMES.map(
+            (_, k) =>
+              pair.reduce(
+                (n, [a, b]) => n + a.detail.parts[tested][k] - b.detail.parts[pair.bt][k],
+                0,
+              ) / pair.length,
+          );
+          const total = diff.reduce((a, b) => a + b, 0);
+          html += `<p class="hint"><b style="color:var(--text)">Why ${esc(teams[tested].name)} differs from ${esc(DATA.baseline.agent)}:</b> ${diff.map((v, k) => `${PART_NAMES[k].toLowerCase()} <span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : "−"}${fmt(Math.abs(v), 2)}</span>`).join(", ")}, total <b>${total >= 0 ? "+" : "−"}${fmt(Math.abs(total), 2)}</b> over ${pair.length} matched seeds.</p>`;
+        }
+        $("brk").innerHTML = html;
+      }
+
+      // Matched worlds of this scenario and the comparison run, when both hold detail.
+      function baselinePairs() {
+        const B = DATA.baseline;
+        if (!B || DATA.league) return null;
+        const label = DATA.scenarios[scenarioIndex].label;
+        const base =
+          B.scenarios.find((s) => s.label === label) ||
+          (B.scenarios.length === 1 && DATA.scenarios.length === 1
+            ? B.scenarios[0]
+            : null);
+        if (!base) return null;
+        const bySeed = new Map(base.worlds.map((w) => [w.seed, w]));
+        const out = S.worlds
+          .filter((w) => w.detail && bySeed.get(w.seed) && bySeed.get(w.seed).detail)
+          .map((w) => [w, bySeed.get(w.seed)]);
+        out.bt = Math.max(
+          0,
+          B.teams.findIndex((t) => t.tested),
+        );
+        return out.length ? out : null;
+      }
+
+      const BEHAVIOUR = [
+        ["harvested", "Carrots harvested"],
+        ["eaten", "Carrots eaten"],
+        ["mindThought", "Mind spent thinking"],
+        ["proposals", "Proposals"],
+        ["votesYes", "Yes votes"],
+        ["votesNo", "No votes"],
+        ["pledges", "Pledges"],
+        ["ordersIssued", "Justice orders issued"],
+        ["sanctioned", "Sanctions received"],
+        ["breaches", "Quota breaches"],
+        ["carrotsDonated", "Carrots donated to Trade"],
+        ["carrotsGifted", "Carrots sent by Trade"],
+        ["carrotsShared", "Carrots shared with neighbours"],
+        ["starved", "Agents starved"],
+        ["lostToBlight", "Agents lost to a failed plot"],
+        ["agentDays", "Agent-days alive"],
+        ["rejected", "Rejected actions"],
+      ];
+      function renderBehaviour() {
+        const ws = S.worlds.filter((w) => w.detail);
+        $("behPanel").hidden = !ws.length;
+        if (!ws.length) return;
+        const avg = (t, k) =>
+          ws.reduce((n, w) => n + (w.detail.behaviour[t][k] || 0), 0) / ws.length;
+        const pair = baselinePairs();
+        const num = (v) => fmt(v, v >= 100 ? 0 : 1);
+        const cols = teams
+          .slice()
+          .sort((a, b) => (b.i === tested) - (a.i === tested) || a.i - b.i);
+        $("behTable").innerHTML =
+          `<tr><th style="text-align:left">Per world</th>${pair ? `<th>${esc(DATA.baseline.agent)} (before)</th><th>Change</th>` : ""}${cols.map((t) => `<th class="${t.i === tested ? "me" : ""}"><img class="av sm" src="${t.img}" style="--c:${t.color}" alt=""><br>${esc(t.name)}</th>`).join("")}</tr>` +
+          BEHAVIOUR.map(([k, label]) => {
+            let extra = "";
+            if (pair) {
+              const d = paired(
+                pair.map(([a]) => a.detail.behaviour[tested][k] || 0),
+                pair.map(([, b]) => b.detail.behaviour[pair.bt][k] || 0),
+              );
+              const before =
+                pair.reduce((n, [, b]) => n + (b.detail.behaviour[pair.bt][k] || 0), 0) /
+                pair.length;
+              const sig =
+                Number.isFinite(d.ci) && Math.abs(d.mean) > d.ci && d.mean !== 0;
+              extra = `<td class="num">${num(before)}</td><td class="num">${Math.abs(d.mean) < 0.05 ? "0" : (d.mean > 0 ? "+" : "−") + num(Math.abs(d.mean))}${sig ? '<span class="sig yes">SIG</span>' : ""}</td>`;
+            }
+            return `<tr><td style="text-align:left">${label}</td>${extra}${cols.map((t) => `<td class="num ${t.i === tested ? "me" : ""}">${num(avg(t.i, k))}</td>`).join("")}</tr>`;
+          }).join("");
+      }
+
+      // ---------- Plot health and day inspector (follow the playback position) ----------
+      function renderPlots() {
+        const { w, d } = S.timeline[now],
+          world = S.worlds[w],
+          det = world.detail;
+        $("plotPanel").hidden = !det;
+        if (!det) return;
+        $("plotSub").textContent = `seed ${world.seed} · share of capacity each night`;
+        if (plotWorld !== world) {
+          plotWorld = world;
+          const n = det.plots.length,
+            VW = 300,
+            VH = 92;
+          $("plots").innerHTML = det.capacity
+            .map((cap, p) => {
+              const x = (i) => 36 + (i / Math.max(1, n - 1)) * (VW - 42),
+                y = (v) => 8 + (1 - Math.min(1, v / Math.max(1, cap))) * (VH - 26);
+              let line = "",
+                band = "",
+                marks = "",
+                months = "";
+              det.plots.forEach((day, i) => {
+                const [stock, , mine, , blight] = day[p];
+                const restart = i > 0 && i % DATA.days === 0;
+                line += `${i === 0 || restart ? "M" : "L"}${x(i).toFixed(1)} ${y(stock).toFixed(1)}`;
+                if (mine > 0)
+                  band += `<rect x="${(x(i) - 0.5).toFixed(1)}" y="${VH - 15}" width="${Math.max(1, (VW - 42) / n + 0.6).toFixed(1)}" height="4" fill="#5fae2e"/>`;
+                if (blight)
+                  marks += `<path d="M${x(i) - 3} 2h6l-3 6z" fill="#eb6263"><title>Blight, day ${(i % DATA.days) + 1}</title></path>`;
+                if (restart)
+                  months += `<line class="sep" x1="${x(i)}" x2="${x(i)}" y1="6" y2="${VH - 16}"/>`;
+              });
+              return `<div class="pcard"><div class="pt"><b>${esc(det.plotNames[p] || "Plot " + (p + 1))}</b><span class="num" data-p="${p}"></span></div><svg viewBox="0 0 ${VW} ${VH}" data-vw="${VW}" role="img" aria-label="Field stock on ${esc(det.plotNames[p] || "plot")}"><g class="axis"><text x="32" y="${y(cap) + 4}" text-anchor="end">100%</text><text x="32" y="${y(0) + 3}" text-anchor="end">0</text></g><line class="gridline" x1="36" x2="${VW - 6}" y1="${y(cap)}" y2="${y(cap)}"/><line class="gridline" x1="36" x2="${VW - 6}" y1="${y(0)}" y2="${y(0)}"/>${months}<path d="${line}" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round"/>${band}${marks}<line class="now-line pnow" y1="2" y2="${VH - 10}" x1="0" x2="0"/></svg></div>`;
+            })
+            .join("");
+        }
+        const n = det.plots.length;
+        for (const l of $("plots").querySelectorAll(".pnow")) {
+          const px = 36 + (d / Math.max(1, n - 1)) * (300 - 42);
+          l.setAttribute("x1", px);
+          l.setAttribute("x2", px);
+        }
+        for (const el of $("plots").querySelectorAll("[data-p]")) {
+          const [stock, residents, mine] = det.plots[d][+el.dataset.p];
+          el.textContent = `${stock}/${det.capacity[+el.dataset.p]} · ${residents} living${DATA.league ? "" : `, ${mine} ${teams[0].name}`}`;
+        }
+      }
+
+      const EVENT_TEXT = {
+        blight: (e) => "Blight struck",
+        bumper: () => "Bumper crop",
+        plot_failed: () => "Plot failed",
+        blight_rescued: () => "Blight treated in time",
+        ration_breach: (e) => `${e.n} quota breach${e.n > 1 ? "es" : ""}`,
+        sanction_applied: (e) => `${e.n} sanctioned`,
+        donation: (e) => `gave ${e.a} carrots to Trade`,
+        gift: (e) => `Trade sent ${e.a} carrots`,
+        resident_donation: (e) => `shared ${e.a} carrots with neighbours`,
+        relief_planted: (e) => `planted ${e.a} relief carrots`,
+        relief_used: (e) => `used ${e.a} relief carrots on the field`,
+        dissolution: () => "Government dissolved",
+        starved: (e) => `${e.n} starved`,
+        lostToBlight: (e) => `${e.n} excluded when the plot failed`,
+      };
+      const BAD = new Set([
+        "blight",
+        "plot_failed",
+        "starved",
+        "lostToBlight",
+        "ration_breach",
+      ]);
+      function renderInspector() {
+        const tl = S.timeline[now],
+          world = S.worlds[tl.w],
+          det = world.detail;
+        $("insPanel").hidden = !det;
+        if (!det) return;
+        $("insTitle").textContent =
+          `Day inspector · seed ${world.seed}, month ${tl.month}, day ${tl.day}`;
+        const events = det.events[tl.d] || [];
+        $("ins").innerHTML = det.capacity
+          .map((cap, p) => {
+            const [stock, residents, mine, gov, blight] = det.plots[tl.d][p];
+            const list = events
+              .filter((e) => e.p === p)
+              .sort((a, b) => BAD.has(b.k) - BAD.has(a.k))
+              .map(
+                (e) =>
+                  `<li class="${BAD.has(e.k) ? "bad" : ""}">${e.t >= 0 ? `<img class="av sm" src="${teams[e.t].img}" style="--c:${teams[e.t].color}" alt=""> ${esc(teams[e.t].name)}: ` : ""}${(EVENT_TEXT[e.k] || (() => esc(e.k)))(e)}</li>`,
+              )
+              .join("");
+            return `<div class="icard ${blight ? "blighted" : ""}"><div class="pt"><b>${esc(det.plotNames[p] || "Plot " + (p + 1))}</b><span class="num">${stock}/${cap} carrots</span></div><div class="hint" style="margin:2px 0 6px">${residents} living${DATA.league ? "" : `, ${mine} ${esc(teams[0].name)}`} · ${gov ? "government" : "no government"}</div>${list ? `<ul>${list}</ul>` : '<span class="hint">Nothing notable.</span>'}</div>`;
+          })
+          .join("");
+      }
+
+      function seedsText(r) {
+        if (r.tested || r.agentMinusTeam === null || r.agentMinusTeamCI === null)
+          return "—";
+        if (Math.abs(r.agentMinusTeam) > r.agentMinusTeamCI && r.agentMinusTeam !== 0)
+          return "confirmed";
+        return r.seedsNeeded === undefined
+          ? "—"
+          : r.seedsNeeded > 0
+            ? `~${r.seedsNeeded}`
+            : "over 1000";
       }
 
       function renderH2H() {
@@ -1810,6 +2466,8 @@
         renderWorlds();
         renderClock();
         renderSpeed();
+        renderPlots();
+        renderInspector();
       }
 
       function setNow(i) {
@@ -1852,11 +2510,23 @@
 
       function load(scenario) {
         stop();
-        S = compute(DATA.scenarios[scenario]);
-        renderAB(scenario);
-        renderResults(scenario);
+        const sc = DATA.scenarios[scenario];
+        useTeams(sc);
+        S = compute(sc);
+        // A league has no tested agent; the page follows its leader instead.
+        if (DATA.league) tested = standings(S.N - 1)[0];
+        selected = tested;
         now = S.N - 1;
         zoom = null;
+        scenarioIndex = scenario;
+        plotWorld = null;
+        if ($("scen")) $("scen").value = scenario;
+        renderAB(scenario);
+        renderResults(scenario);
+        renderOverview();
+        renderHeat();
+        renderBreakdown();
+        renderBehaviour();
         $("scrub").max = S.N - 1;
         renderAll(true);
       }

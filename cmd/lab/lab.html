@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strategy Lab</title>
+    <style>
+      :root {
+        --bg: #161512;
+        --panel: #24231f;
+        --panel-2: #2c2b26;
+        --line: #3a3833;
+        --text: #f1eee6;
+        --muted: #a9a397;
+        --accent: #5fae2e;
+        --accent-ink: #b6f08c;
+        --gold: #e8b64c;
+        --bad: #ff8f8f;
+        --blue: #338ced;
+        font-family:
+          ui-sans-serif,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          Arial,
+          sans-serif;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      header {
+        background: #0e0d0b url(/image/hero) center 60% / cover;
+        border-bottom: 1px solid var(--line);
+      }
+      header > div {
+        background: linear-gradient(
+          90deg,
+          rgba(14, 13, 11, 0.96),
+          rgba(14, 13, 11, 0.35)
+        );
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      header .wrap {
+        padding-top: 26px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: -0.01em;
+      }
+      header p {
+        margin: 4px 0 18px;
+        color: #d8d3c7;
+      }
+      nav {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      nav button {
+        background: none;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        color: #d8d3c7;
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      nav button[aria-selected="true"] {
+        color: var(--text);
+        border-color: var(--accent);
+      }
+      main {
+        padding: 22px 0 60px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 12px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+      label {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      input[type="text"],
+      input[type="number"],
+      select {
+        width: 100%;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--text);
+        font: inherit;
+        padding: 8px 10px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 12px;
+      }
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 6px 14px;
+      }
+      .checks label {
+        display: flex;
+        gap: 8px;
+        color: var(--text);
+        font-size: 13px;
+        align-items: flex-start;
+        margin: 0;
+        cursor: pointer;
+      }
+      .checks small,
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        display: block;
+      }
+      .checks img {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+      }
+      .param {
+        display: grid;
+        grid-template-columns: 1fr 120px 1fr;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      .param b {
+        display: block;
+      }
+      .btn {
+        background: var(--accent);
+        color: #10200a;
+        border: 0;
+        border-radius: 8px;
+        font: inherit;
+        font-weight: 700;
+        padding: 10px 18px;
+        cursor: pointer;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .btn.quiet {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        font-weight: 500;
+        padding: 6px 12px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .err {
+        color: var(--bad);
+        white-space: pre-wrap;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #2f2e29;
+        vertical-align: top;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #3a3833;
+        overflow: hidden;
+        min-width: 110px;
+      }
+      .bar div {
+        height: 100%;
+        background: var(--accent);
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #3a3833;
+        white-space: nowrap;
+      }
+      .tag.done {
+        background: #2f4a22;
+        color: var(--accent-ink);
+      }
+      .tag.failed {
+        background: #4a2525;
+        color: var(--bad);
+      }
+      .tag.running {
+        background: #1b3f66;
+        color: #b9dcff;
+      }
+      a {
+        color: #8cc3ff;
+      }
+      .vchart svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .vchart text {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      main.wrap {
+        padding: 22px 24px 60px;
+      }
+      .checks input,
+      .checks img {
+        flex: none;
+      }
+      .checks img {
+        object-fit: cover;
+      }
+      pre {
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="wrap">
+          <h1>Strategy Lab</h1>
+          <p>Change a strategy, run it, and see whether it really got better.</p>
+          <nav role="tablist" id="tabs">
+            <button role="tab" data-tab="experiment">New experiment</button
+            ><button role="tab" data-tab="runs">Runs</button
+            ><button role="tab" data-tab="versions">Versions</button
+            ><button role="tab" data-tab="league">League</button>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="experiment">
+        <div class="cols">
+          <div>
+            <div class="panel">
+              <h2>Strategy</h2>
+              <label for="strategy">Which strategy</label
+              ><select id="strategy"></select>
+              <p class="hint" id="strategyInfo"></p>
+              <details>
+                <summary>Upload a strategy</summary>
+                <p class="hint">
+                  Choose agent.go and any helper .go files. Uploads are kept as new
+                  versions and never replace earlier ones.
+                </p>
+                <label for="upName">Name</label
+                ><input type="text" id="upName" maxlength="40" />
+                <p></p>
+                <input
+                  type="file"
+                  id="upFiles"
+                  accept=".go"
+                  multiple
+                  aria-label="Go files"
+                />
+                <p></p>
+                <button class="btn quiet" id="upGo">Upload</button>
+                <span class="err" id="upErr"></span>
+              </details>
+            </div>
+            <div class="panel">
+              <h2>Strategy settings</h2>
+              <div id="params"></div>
+            </div>
+            <div class="panel">
+              <div class="fields" style="grid-template-columns: 1fr 1fr">
+                <div>
+                  <label for="name">Name in the report (optional)</label
+                  ><input type="text" id="name" maxlength="60" />
+                </div>
+                <div>
+                  <label for="note">What are you testing? (optional)</label
+                  ><input type="text" id="note" maxlength="200" />
+                </div>
+              </div>
+              <p class="hint" id="size"></p>
+              <div class="row">
+                <button class="btn" id="go">Run experiment</button
+                ><span class="err" id="goErr" role="alert"></span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="panel">
+              <h2>Games</h2>
+              <div class="fields">
+                <div>
+                  <label for="seeds">Seeds (worlds)</label
+                  ><input type="number" id="seeds" min="1" max="200" value="6" />
+                </div>
+                <div>
+                  <label for="firstSeed">First seed</label
+                  ><input type="number" id="firstSeed" value="42" />
+                </div>
+                <div>
+                  <label for="months">Months</label
+                  ><input type="number" id="months" min="1" max="60" value="2" />
+                </div>
+                <div>
+                  <label for="days">Days per month</label
+                  ><input type="number" id="days" min="1" max="120" value="30" />
+                </div>
+                <div>
+                  <label for="copies">Agents per team</label
+                  ><input type="number" id="copies" min="1" max="60" value="10" />
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>Opponents</h2>
+              <div class="checks" id="opponents"></div>
+            </div>
+            <div class="panel">
+              <h2>Stress tests</h2>
+              <p class="hint">Leave all unticked to play the settings as they are.</p>
+              <div class="checks" id="stress"></div>
+            </div>
+            <div class="panel">
+              <details>
+                <summary>Game settings for these runs only</summary>
+                <p class="hint">
+                  Blank keeps the default, shown in grey. This never changes the game
+                  itself.
+                </p>
+                <div class="fields" id="settings"></div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="runs" hidden>
+        <div class="panel">
+          <h2>Compare two runs</h2>
+          <div
+            class="fields"
+            style="grid-template-columns: 1fr 1fr auto; align-items: end"
+          >
+            <div>
+              <label for="cmpA">New version</label
+              ><select id="cmpA"></select>
+            </div>
+            <div>
+              <label for="cmpB">Compared with</label
+              ><select id="cmpB"></select>
+            </div>
+            <button class="btn" id="cmpGo">Compare</button>
+          </div>
+          <p class="hint" id="cmpHint"></p>
+        </div>
+        <div class="panel">
+          <h2>Every run</h2>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Version</th>
+                  <th>Games</th>
+                  <th>Status</th>
+                  <th>Result</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="runRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <section id="versions" hidden>
+        <div class="panel">
+          <h2>Score of each version</h2>
+          <label for="vGroup">Strategy and test conditions</label
+          ><select id="vGroup"></select>
+          <p class="hint">
+            Only runs under exactly the same conditions are joined. Bars show the 95%
+            interval; overlapping bars do not prove two versions are equal, so use Compare
+            on the Runs tab to check.
+          </p>
+          <div class="vchart" id="vChart"></div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>When</th>
+                  <th>Mean score</th>
+                  <th>Place</th>
+                  <th>Alive</th>
+                  <th>Note</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="vRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <section id="league" hidden>
+        <div class="panel">
+          <h2>Class league</h2>
+          <p class="hint">
+            Every chosen team plays in the same worlds. Teams without an agent.go are not
+            listed.
+          </p>
+          <div class="checks" id="teams"></div>
+          <p></p>
+          <div class="fields">
+            <div>
+              <label for="lSeeds">Seeds (worlds)</label
+              ><input type="number" id="lSeeds" value="6" min="1" max="200" />
+            </div>
+            <div>
+              <label for="lMonths">Months</label
+              ><input type="number" id="lMonths" value="2" min="1" max="60" />
+            </div>
+            <div>
+              <label for="lCopies">Agents per team</label
+              ><input type="number" id="lCopies" value="10" min="1" max="60" />
+            </div>
+          </div>
+          <p></p>
+          <div class="checks">
+            <label
+              ><input type="checkbox" id="lBuilt" /> Also include the built-in
+              teams</label
+            ><label
+              ><input type="checkbox" id="lWatch" /><span
+                >Replay when a team's code changes<small
+                  >Checks the folders on this computer, so run git pull to fetch new
+                  versions.</small
+                ></span
+              ></label
+            >
+          </div>
+          <p></p>
+          <div class="row">
+            <button class="btn" id="lGo">Play league</button
+            ><span class="err" id="lErr" role="alert"></span>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Latest table</h2>
+          <div id="lLatest" class="hint">No league has been played yet.</div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const fmt = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : "—");
+      let O = null,
+        RUNS = [],
+        lastRuns = "";
+
+      async function api(path, body) {
+        const r = await fetch(
+          path,
+          body === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              },
+        );
+        const text = await r.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(text || r.statusText);
+        }
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        return data;
+      }
+
+      function show(tab) {
+        if (!$(tab)) tab = "experiment";
+        for (const b of $("tabs").children) {
+          b.setAttribute("aria-selected", b.dataset.tab === tab);
+          $(b.dataset.tab).hidden = b.dataset.tab !== tab;
+        }
+        history.replaceState(null, "", "#" + tab);
+      }
+      for (const b of $("tabs").children) b.onclick = () => show(b.dataset.tab);
+
+      const label = (s) =>
+        `${s.name} · ${{ teams: "teams/", folder: "folder ", uploaded: "uploaded " }[s.origin]}${s.id.split(":")[1]}`;
+      async function loadOptions(pick) {
+        const before = pick || $("strategy").value;
+        O = await api("/api/options");
+        $("strategy").innerHTML = O.strategies
+          .map(
+            (s) =>
+              `<option value="${esc(s.id)}">${esc(label(s))}${s.error ? " (has an error)" : ""}</option>`,
+          )
+          .join("");
+        if (O.strategies.some((s) => s.id === before)) $("strategy").value = before;
+        if (!$("opponents").children.length) {
+          $("opponents").innerHTML = O.opponents
+            .map(
+              (p) =>
+                `<label><input type="checkbox" value="${esc(p.policy)}" ${O.defaultOpponents.includes(p.policy) ? "checked" : ""}><img src="/image/${esc(p.policy)}" alt=""><span>${esc(p.name)}<small>${esc(p.summary || "")}</small></span></label>`,
+            )
+            .join("");
+          $("stress").innerHTML = O.stress
+            .map(
+              ([n, h]) =>
+                `<label><input type="checkbox" value="${esc(n)}"><span>${esc(n)}<small>${esc(h)}</small></span></label>`,
+            )
+            .join("");
+          const skip = ["plots0", "copies", "days", "months"];
+          $("settings").innerHTML = Object.entries(O.settings)
+            .filter(([k]) => !skip.includes(k))
+            .map(
+              ([k, v]) =>
+                `<div><label for="set-${esc(k)}">${esc(k)}</label><input type="text" id="set-${esc(k)}" data-k="${esc(k)}" placeholder="${esc(typeof v === "object" ? JSON.stringify(v) : v)}"></div>`,
+            )
+            .join("");
+          for (const el of document.querySelectorAll("#experiment input"))
+            el.addEventListener("input", size);
+        }
+        const chosen = new Set(
+          [...document.querySelectorAll("#teams input:checked")].map((e) => e.value),
+        );
+        const fresh = !$("teams").children.length;
+        $("teams").innerHTML =
+          O.strategies
+            .map(
+              (s) =>
+                `<label><input type="checkbox" value="${esc(s.id)}" ${(fresh && s.origin === "teams") || chosen.has(s.id) ? "checked" : ""} ${s.error ? "disabled" : ""}><span>${esc(s.name)}<small>${esc(s.error || label(s))}${s.commit ? " · " + esc(s.commit) : ""}</small></span></label>`,
+            )
+            .join("") || "No strategies found.";
+        if (fresh) $("lWatch").checked = !!O.watch;
+        renderStrategy();
+      }
+      const current = () => O.strategies.find((s) => s.id === $("strategy").value);
+
+      function renderStrategy() {
+        const s = current();
+        if (!s) {
+          $("strategyInfo").textContent = "No strategies found. Upload one below.";
+          $("params").innerHTML = "";
+          return;
+        }
+        $("strategyInfo").innerHTML = s.error
+          ? `<span class="err">${esc(s.error)}</span>`
+          : `version ${esc(s.version)}${s.commit ? " · git " + esc(s.commit) : ""}`;
+        const list = s.params || [];
+        $("params").innerHTML = list.length
+          ? `<p class="hint">Set a value, or list several to try every combination. Ranges work too: 0:0.5:0.1</p>` +
+            list
+              .map((p) => {
+                const id = "p-" + p.name,
+                  hint = p.options
+                    ? p.options.join(", ")
+                    : p.min || p.max
+                      ? `${p.min || "…"} to ${p.max || "…"}`
+                      : p.kind;
+                const input = p.options
+                  ? `<select id="${esc(id)}" data-p="${esc(p.name)}" aria-label="${esc(p.name)}">${p.options.map((o) => `<option ${o === p.default ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+                  : `<input type="text" id="${esc(id)}" data-p="${esc(p.name)}" value="${esc(p.default)}" aria-label="${esc(p.name)}">`;
+                return `<div class="param"><div><b>${esc(p.name)}</b><small class="hint">${esc(p.help || "")} (${esc(hint)})</small></div>${input}<input type="text" data-s="${esc(p.name)}" placeholder="try several${p.options ? ": all" : ""}" aria-label="Values of ${esc(p.name)} to try"></div>`;
+              })
+              .join("")
+          : `<p class="hint">This strategy declares no settings. Add a comment to any constant in its Go source to make it adjustable here:</p><pre>shareMode = "need" // lab:param options=need,top3\nrescueTrust = 0.05 // lab:param min=0 max=0.5</pre>`;
+        for (const el of $("params").querySelectorAll("input,select")) el.oninput = size;
+        size();
+      }
+      $("strategy").onchange = renderStrategy;
+
+      const ticked = (id) =>
+        [...document.querySelectorAll(`#${id} input:checked`)].map((e) => e.value);
+      function request() {
+        const s = current(),
+          q = {
+            strategy: s ? s.id : "",
+            name: $("name").value,
+            note: $("note").value,
+            opponents: ticked("opponents"),
+            firstSeed: +$("firstSeed").value,
+            seeds: +$("seeds").value,
+            months: +$("months").value,
+            days: +$("days").value,
+            copies: +$("copies").value,
+            settings: {},
+            params: {},
+            paramSweep: {},
+            stress: ticked("stress"),
+          };
+        for (const el of document.querySelectorAll("[data-k]"))
+          if (el.value.trim()) q.settings[el.dataset.k] = el.value.trim();
+        for (const el of document.querySelectorAll("[data-s]"))
+          if (el.value.trim()) q.paramSweep[el.dataset.s] = el.value.trim();
+        for (const el of document.querySelectorAll("[data-p]")) {
+          const p = s.params.find((x) => x.name === el.dataset.p);
+          if (!q.paramSweep[p.name] && el.value.trim() !== p.default)
+            q.params[p.name] = el.value.trim();
+        }
+        return q;
+      }
+      function size() {
+        if (!O || !current()) return;
+        const q = request();
+        let n = Math.max(1, q.stress.length);
+        for (const [k, v] of Object.entries(q.paramSweep)) {
+          const p = current().params.find((x) => x.name === k);
+          if (v === "all" && p.options) n *= p.options.length;
+          else if (v.includes(":")) {
+            const [a, b, c] = v.split(":").map(Number);
+            n *= Math.max(1, Math.floor(Math.abs((b - a) / (c || 1)) + 1e-9) + 1) || 1;
+          } else n *= v.split(",").filter((x) => x.trim()).length || 1;
+        }
+        const worlds = n * q.seeds,
+          agents = q.copies * (1 + q.opponents.length);
+        $("size").textContent =
+          `${n} combination${n > 1 ? "s" : ""} × ${q.seeds} seeds = ${worlds} worlds, roughly ${Math.max(1, Math.round((worlds * q.months * q.days * agents) / 6000))} minutes.${q.seeds < 6 ? " Fewer than 6 seeds rarely settles anything." : ""}`;
+      }
+      $("go").onclick = async () => {
+        $("goErr").textContent = "";
+        $("go").disabled = true;
+        try {
+          await api("/api/runs", request());
+          await refresh();
+          show("runs");
+        } catch (e) {
+          $("goErr").textContent = e.message;
+        }
+        $("go").disabled = false;
+      };
+      $("upGo").onclick = async () => {
+        $("upErr").textContent = "";
+        try {
+          const files = {};
+          for (const f of $("upFiles").files) files[f.name] = await f.text();
+          const r = await api("/api/strategies", { name: $("upName").value, files });
+          await loadOptions(r.id);
+          $("upErr").textContent = "";
+        } catch (e) {
+          $("upErr").textContent = e.message;
+        }
+      };
+
+      const isLeague = (r) => (r.request.league || []).length > 0;
+      const when = (r) =>
+        new Date(r.created).toLocaleString([], {
+          dateStyle: "short",
+          timeStyle: "short",
+        });
+      const ordinal = (n) =>
+        n +
+        (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] ||
+          ["th", "st", "nd", "rd"][n % 100] ||
+          "th");
+      const games = (r) =>
+        `${r.request.seeds} seeds from ${r.request.firstSeed}, ${r.request.months} × ${r.request.days} days`;
+      function outcome(r) {
+        const o = r.outcomes || [];
+        if (!o.length) return "";
+        const skipped = o.reduce((n, x) => n + x.skipped, 0);
+        return (
+          (o.length === 1
+            ? `${isLeague(r) ? esc(o[0].team) + " leads, " : ordinal(o[0].rank) + " of " + o[0].teams + ", "}<b class="num">${fmt(o[0].mean)}</b>`
+            : `1st in ${o.filter((x) => x.rank === 1).length} of ${o.length} conditions`) +
+          (skipped
+            ? `<small class="hint">${skipped} skipped decisions after retries</small>`
+            : "")
+        );
+      }
+      // What sets a run apart when the source is the same.
+      const changed = (r) =>
+        Object.entries(r.request.params || {})
+          .map(([k, v]) => `${k}=${v}`)
+          .join(" ") ||
+        r.request.note ||
+        "";
+      function renderRuns() {
+        $("runRows").innerHTML =
+          RUNS.map(
+            (
+              r,
+            ) => `<tr><td><b>${esc(r.request.name)}</b><small class="hint">${when(r)}${r.request.note ? " · " + esc(r.request.note) : ""}</small></td><td>${esc(r.commit || (isLeague(r) ? r.request.league.length + " teams" : r.version))}</td><td><span class="num">${games(r)}</span><small class="hint">${[
+              ...Object.entries(r.request.params || {}),
+              ...Object.entries(r.request.paramSweep || {}),
+              ...Object.entries(r.request.settings || {}),
+            ]
+              .map(([k, v]) => esc(k + "=" + v))
+              .concat((r.request.stress || []).map(esc))
+              .join(" · ")}</small></td>
+    <td><span class="tag ${r.status}">${r.status}</span>${r.status === "running" ? `<div class="bar" role="progressbar" aria-valuenow="${Math.round(100 * r.progress)}"><div style="width:${100 * r.progress}%"></div></div>` : ""}${r.error ? `<small class="err">${esc(r.error)}</small>` : ""}</td><td>${outcome(r)}</td>
+    <td>${r.status === "done" ? `<a href="/runs/${esc(r.id)}" target="_blank">Open report</a>` : r.status === "queued" || r.status === "running" ? `<button class="btn quiet" data-cancel="${esc(r.id)}">Cancel</button>` : ""}</td></tr>`,
+          ).join("") || `<tr><td colspan="6" class="hint">No runs yet.</td></tr>`;
+        for (const b of document.querySelectorAll("[data-cancel]"))
+          b.onclick = async () => {
+            await api(`/api/runs/${b.dataset.cancel}/cancel`, {});
+            refresh();
+          };
+        const done = RUNS.filter((r) => r.status === "done" && !isLeague(r));
+        for (const [id, first] of [
+          ["cmpA", 0],
+          ["cmpB", 1],
+        ]) {
+          const keep = $(id).value;
+          $(id).innerHTML = done
+            .map(
+              (r) =>
+                `<option value="${esc(r.id)}">${esc(r.request.name)} · ${esc(r.commit || r.version)}${changed(r) ? " · " + esc(changed(r)) : ""} · ${when(r)}</option>`,
+            )
+            .join("");
+          $(id).value = done.some((r) => r.id === keep)
+            ? keep
+            : done[first]
+              ? done[first].id
+              : "";
+        }
+        cmpCheck();
+        renderVersions();
+        renderLeague();
+      }
+      // Two runs are comparable when everything but the strategy matches.
+      function conditions(r) {
+        const q = r.request;
+        return JSON.stringify([
+          q.opponents,
+          q.firstSeed,
+          q.seeds,
+          q.months,
+          q.days,
+          q.copies,
+          Object.entries(q.settings || {}).sort(),
+          q.stress,
+        ]);
+      }
+      function cmpCheck() {
+        const a = RUNS.find((r) => r.id === $("cmpA").value),
+          b = RUNS.find((r) => r.id === $("cmpB").value);
+        let hint = "";
+        if (!a || !b) hint = "Finish two runs to compare them.";
+        else if (a === b) hint = "Choose two different runs.";
+        else if (conditions(a) !== conditions(b))
+          hint =
+            "These runs used different games, so differences may not come from the strategy. Only matching seeds and conditions will be compared.";
+        $("cmpHint").textContent = hint;
+        $("cmpGo").disabled = !a || !b || a === b;
+      }
+      $("cmpA").onchange = $("cmpB").onchange = cmpCheck;
+      $("cmpGo").onclick = () =>
+        window.open(`/runs/${$("cmpA").value}?compare=${$("cmpB").value}`, "_blank");
+
+      function renderVersions() {
+        const groups = new Map();
+        for (const r of RUNS) {
+          if (r.status !== "done" || isLeague(r) || (r.outcomes || []).length !== 1)
+            continue;
+          const key = r.request.strategy.replace(/-v\d+$/, "") + conditions(r);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(r);
+        }
+        const list = [...groups].sort((a, b) => b[1].length - a[1].length),
+          keep = $("vGroup").value;
+        $("vGroup").innerHTML = list
+          .map(
+            ([k, rs], i) =>
+              `<option value="${i}">${esc(rs[0].request.name)} · ${games(rs[0])} · ${rs.length} run${rs.length > 1 ? "s" : ""}</option>`,
+          )
+          .join("");
+        if (keep && keep < list.length) $("vGroup").value = keep;
+        const runs = list.length
+          ? list[+$("vGroup").value || 0][1]
+              .slice()
+              .sort((a, b) => new Date(a.created) - new Date(b.created))
+          : [];
+        $("vRows").innerHTML =
+          runs
+            .map(
+              (r) =>
+                `<tr><td>${esc(r.commit || "")} <span class="hint">${esc(r.version)}</span>${Object.entries(
+                  r.request.params || {},
+                )
+                  .map(([k, v]) => `<small class="hint">${esc(k)}=${esc(v)}</small>`)
+                  .join(
+                    "",
+                  )}</td><td>${when(r)}</td><td class="num">${fmt(r.outcomes[0].mean)}${r.outcomes[0].ci95 != null ? " ±" + fmt(r.outcomes[0].ci95) : ""}</td><td>${ordinal(r.outcomes[0].rank)}</td><td class="num">${fmt(100 * r.outcomes[0].alive, 0)}%</td><td>${esc(r.request.note)}</td><td><a href="/runs/${esc(r.id)}" target="_blank">Report</a></td></tr>`,
+            )
+            .join("") ||
+          `<tr><td colspan="7" class="hint">Run the same test on two versions of a strategy to see its history. Runs that sweep values or stress tests are not shown here.</td></tr>`;
+        if (runs.length < 2) {
+          $("vChart").innerHTML = "";
+          return;
+        }
+        const W = 1000,
+          H = 260,
+          pts = runs.map((r) => ({
+            m: r.outcomes[0].mean,
+            c: r.outcomes[0].ci95 || 0,
+            l:
+              Object.entries(r.request.params || {})
+                .map(([k, v]) => `${k}=${v}`)
+                .join(" ") ||
+              r.commit ||
+              r.version,
+          }));
+        let lo = Math.min(...pts.map((p) => p.m - p.c)),
+          hi = Math.max(...pts.map((p) => p.m + p.c));
+        const pad = Math.max(1, (hi - lo) * 0.08);
+        lo -= pad;
+        hi += pad;
+        const x = (i) => 70 + (i * (W - 140)) / (pts.length - 1),
+          y = (v) => 14 + (1 - (v - lo) / (hi - lo)) * (H - 54);
+        $("vChart").innerHTML =
+          `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean score of each version">${[
+            0, 0.5, 1,
+          ]
+            .map((f) => {
+              const v = lo + pad + f * (hi - lo - 2 * pad);
+              return `<line x1="50" x2="${W - 20}" y1="${y(v)}" y2="${y(v)}" stroke="#33312c"/><text x="44" y="${y(v) + 4}" text-anchor="end">${fmt(v, 0)}</text>`;
+            })
+            .join(
+              "",
+            )}<polyline fill="none" stroke="#5fae2e" stroke-width="2" points="${pts.map((p, i) => x(i) + "," + y(p.m)).join(" ")}"/>${pts.map((p, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${y(p.m - p.c)}" y2="${y(p.m + p.c)}" stroke="#5fae2e" stroke-opacity=".5" stroke-width="2"/><circle cx="${x(i)}" cy="${y(p.m)}" r="5" fill="#5fae2e" stroke="#24231f" stroke-width="2"><title>${esc(p.l)}: ${fmt(p.m)} ±${fmt(p.c)}</title></circle>${pts.length <= 14 || i % Math.ceil(pts.length / 14) === 0 ? `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${esc(p.l)}</text>` : ""}`).join("")}</svg>`;
+      }
+      $("vGroup").onchange = renderVersions;
+
+      function leagueRequest() {
+        return {
+          strategy: "",
+          league: ticked("teams"),
+          name: "League",
+          note: "",
+          opponents: $("lBuilt").checked ? O.defaultOpponents : [],
+          firstSeed: 42,
+          seeds: +$("lSeeds").value,
+          months: +$("lMonths").value,
+          days: 30,
+          copies: +$("lCopies").value,
+          settings: {},
+          params: {},
+          paramSweep: {},
+          stress: [],
+        };
+      }
+      $("lGo").onclick = async () => {
+        $("lErr").textContent = "";
+        try {
+          await api("/api/runs", leagueRequest());
+          await refresh();
+        } catch (e) {
+          $("lErr").textContent = e.message;
+        }
+      };
+      $("lWatch").onchange = async () => {
+        $("lErr").textContent = "";
+        try {
+          await api("/api/watch", { on: $("lWatch").checked, league: leagueRequest() });
+        } catch (e) {
+          $("lErr").textContent = e.message;
+          $("lWatch").checked = false;
+        }
+      };
+      function renderLeague() {
+        const r = RUNS.find(isLeague);
+        if (!r) return;
+        $("lLatest").innerHTML =
+          `<div class="row"><span class="tag ${r.status}">${r.status}</span><span>${when(r)} · ${games(r)}</span>${r.status === "running" ? `<div class="bar"><div style="width:${100 * r.progress}%"></div></div>` : ""}</div>${r.error ? `<p class="err">${esc(r.error)}</p>` : ""}${r.status === "done" ? `<p style="color:var(--text)">${esc((r.outcomes[0] || {}).verdict)}</p><a href="/runs/${esc(r.id)}" target="_blank">Open the full league table and ratings</a>` : ""}`;
+      }
+
+      async function refresh() {
+        const text = JSON.stringify((RUNS = await api("/api/runs")));
+        if (text !== lastRuns) {
+          lastRuns = text;
+          renderRuns();
+        }
+      }
+      (async () => {
+        show(location.hash.slice(1) || "experiment");
+        try {
+          await loadOptions();
+          await refresh();
+        } catch (e) {
+          $("goErr").textContent = e.message;
+        }
+        setInterval(() => refresh().catch(() => {}), 2000);
+      })();
+    </script>
+  </body>
+</html>
