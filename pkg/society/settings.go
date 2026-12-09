@@ -18,7 +18,7 @@ func DefaultSettings() Settings {
 		WeatherRates: []float64{12, 8, 4}, WeatherPersistence: .6, BlightChance: .04, BumperChance: .04,
 		VotingTokens: 6, RuleThreshold: "tokens", RuleFraction: .5,
 		VoteCost: 1, ProposalCost: 1, JusticeCost: .2, GovernmentCost: 10,
-		DecisionMS: 100, MemoryBytes: 1 << 20,
+		DecisionMS: 1000, MemoryBytes: 1 << 20,
 	}
 }
 func (s *Settings) UnmarshalJSON(b []byte) error {
@@ -173,6 +173,11 @@ func (s Settings) ValidateBehaviour(t Team) error {
 		}
 		if !finite(r.Value) || r.Action.Harvest < 0 || r.Action.Eat < 0 || !finite(r.Action.Think) || r.Action.Think < -1 || r.Action.Donate < 0 || (r.Action.Gift != nil && r.Action.Gift.Amount < 0) {
 			return fmt.Errorf("invalid builder action amount")
+		}
+		for _, d := range r.Action.Donations {
+			if d.Amount < 0 {
+				return fmt.Errorf("invalid builder action amount")
+			}
 		}
 		if r.Action.PlotChoice != nil && (*r.Action.PlotChoice < 0 || *r.Action.PlotChoice >= s.Plots) {
 			return fmt.Errorf("builder placement plot does not exist")

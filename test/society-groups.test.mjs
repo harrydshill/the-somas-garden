@@ -7,8 +7,11 @@ import { createHash } from "node:crypto";
 import {
   createGroupService,
   deploymentProvenance,
+  groupStrategyId,
   readGroupCatalog,
 } from "../lib/society-groups.mjs";
+
+import { verifyCourseworkRun } from "../lib/society-coursework-run.mjs";
 
 const source = "package main\nfunc Decide(v View) Action { return Action{} }\n";
 
@@ -97,12 +100,47 @@ test("six ordered slots, exact source pins, and workspace imports", async (t) =>
   assert.equal(loaded.length, 1);
 });
 
+test("Go helpers reach the compiler and pin the group revision", async (t) => {
+  const dir = await checkout(t);
+  const slot = join(dir, "group-1");
+  const getCatalog = () => readGroupCatalog(dir);
+  const route = createGroupService({
+    getCatalog,
+    compile: async ({ name, source, files }) => {
+      assert.deepEqual(files, [
+        ["a.go", "package main"],
+        ["z.go", "package main"],
+      ]);
+      return { name, id: groupStrategyId(name, { source, files }) };
+    },
+  });
+  await writeFile(join(slot, "agent.go"), source);
+  await writeFile(join(slot, "z.go"), "package main");
+  await writeFile(join(slot, "a.go"), "package main");
+  const [entry] = await getCatalog();
+  const { name, id, coursework } = await route({
+    method: "POST",
+    path: "groups/1/use",
+    body: { revision: entry.revision },
+  });
+  const run = JSON.stringify({
+    teams: [{ name, policy: "custom", strategyId: id, coursework }],
+  });
+  await verifyCourseworkRun(run, getCatalog);
+
+  await writeFile(join(slot, "z.go"), "package main\nconst changed = true");
+  const [changed] = await getCatalog();
+  assert.notEqual(changed.revision, entry.revision);
+  assert.notEqual(groupStrategyId(name, changed.payload), id);
+  await assert.rejects(verifyCourseworkRun(run, getCatalog), { status: 409 });
+});
+
 test("invalid checkout entries fail with actionable paths", async (t) => {
   const dir = await checkout(t);
   const slot = join(dir, "group-1");
   const check = (pattern) => assert.rejects(() => readGroupCatalog(dir), pattern);
   await writeFile(join(slot, "extra.go"), source);
-  await check(/group-1\/extra.go/);
+  await check(/group-1 must include agent.go/);
   await rm(join(slot, "extra.go"));
   for (const name of [" ", " name", "é".repeat(41)]) {
     await writeFile(join(slot, "team.json"), JSON.stringify({ name }));
@@ -111,8 +149,8 @@ test("invalid checkout entries fail with actionable paths", async (t) => {
   await writeFile(join(slot, "team.json"), '{"name":"Test"}');
   await writeFile(join(slot, "agent.go"), "\n");
   await check(/agent.go is empty/);
-  await writeFile(join(slot, "agent.go"), "x".repeat(65537));
-  await check(/64 KiB/);
+  await writeFile(join(slot, "agent.go"), "x".repeat(1048577));
+  await check(/1 MiB/);
   await writeFile(join(slot, "agent.go"), Buffer.from([0xff]));
   await check(/UTF-8/);
   await writeFile(join(slot, "builder.json"), "[]");

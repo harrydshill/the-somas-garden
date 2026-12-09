@@ -29,7 +29,7 @@ export function phaseWeight(s) {
     case "voting":
       return (s.proposals || []).some((p) => p.closes === s.absoluteDay) ? 1.6 : 0.4;
     case "transfers":
-      return has("gift") || has("donation") ? 0.7 : 0.35;
+      return has("gift") || has("donation") || has("resident_donation") ? 0.7 : 0.35;
     case "eating":
       return 1.05;
     case "close":
@@ -315,6 +315,19 @@ export class Playback extends EventTarget {
     const out = [];
     for (let i = start; i <= index; i++) out.push(await this.load(i));
     return out;
+  }
+
+  /** Recorded events of one kind set for the displayed month up to the cursor. */
+  async monthEvents(month, kinds = []) {
+    const first = this.frames.findIndex((f) => f && f.month === month);
+    if (first < 0) return [];
+    const params = new URLSearchParams({
+      afterFrame: String(first - 1),
+      untilFrame: String(this.cur),
+    });
+    if (kinds.length) params.set("kinds", kinds.join(","));
+    const data = await this.api(`/runs/${this.id}/events?${params}`);
+    return (data.events || []).filter((e) => e.month === month);
   }
 
   async refreshHistory() {
